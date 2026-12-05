@@ -12,7 +12,7 @@ requires = [
 
 [project]
 name = "quadint"
-version = "0.3.0"
+version = "0.3.1"
 dynamic = ["license"]
 authors = [
   { name="Ryan Heard", email="ryanwheard@gmail.com" },
@@ -127,7 +127,7 @@ extend-select = [
     "YTT",    # flake8-2020
 ]
 ignore=[
-    "missing-return-type-undocumented-public-function",  # Missing return type
+    "missing-return-type-public-function",  # Missing return type
     # These next 2 mess with mypyc
     "missing-return-type-private-function",  # Missing return type annotation for private function
     "missing-return-type-special-method",  # Missing return type annotation for special method
