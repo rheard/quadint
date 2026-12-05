@@ -3,6 +3,7 @@ from __future__ import annotations
 import operator
 import os
 import random
+import warnings
 
 from decimal import Decimal
 from itertools import pairwise, product
@@ -1067,6 +1068,44 @@ class TestEqualityWithNumbers:
         """Equality with Python numbers is exact, and never raises (which would break `in` checks on lists)."""
         assert x != number
         assert number != x
+
+
+class TestEqualityWithOtherTypes:
+    """Tests for __eq__ and __ne__ against types quadint doesn't know"""
+
+    # ids by type, since an object()'s repr differs between xdist workers
+    @pytest.mark.parametrize("other", ["1", None, [1, 0], (1, 0), object()], ids=lambda o: type(o).__name__)
+    def test_not_implemented(self, other: object):
+        """
+        __eq__ and __ne__ answer NotImplemented for types they don't know, in both builds, so == and != fall back to
+            identity as they do for int, without warning (as `not NotImplemented` in __ne__ would) or raising
+        """
+        x = complexint(1)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert x.__eq__(other) is NotImplemented  # ruff: ignore[unnecessary-dunder-call]
+            assert x.__ne__(other) is NotImplemented  # ruff: ignore[unnecessary-dunder-call]
+            assert (x == other) is False
+            assert (other == x) is False
+            assert (x != other) is True
+            assert (other != x) is True
+
+    def test_other_type_answers(self):
+        """A type of its own that knows QuadInt decides equality with one on either side of == and !="""
+
+        class EqualsOne:
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, QuadInt) and other == 1
+
+        one = EqualsOne()
+        for x in (complexint(1), ZE(2, 0), Z2(1, 0)):
+            assert x == one
+            assert one == x
+            assert (x != one) is False
+            assert (one != x) is False
+
+        assert complexint(2) != one
+        assert one != complexint(2)
 
 
 class TestContent:

@@ -660,7 +660,10 @@ class QuadInt:
             return self.basis_b
         raise IndexError("Quadratic integer index out of range (valid: 0 or 1)")
 
-    def __eq__(self, other: object) -> bool:
+    # No return type, like the operators: compiled, a NotImplemented returned as a declared bool would fail mypyc's
+    #   conversion to bool and raise TypeError. A type this doesn't know gets NotImplemented, so that type's own
+    #   __eq__ gets a turn, and a type built on quadint can equal a QuadInt on either side of ==.
+    def __eq__(self, other: object):
         if isinstance(other, QuadInt):
             return self.ring is other.ring and self.a == other.a and self.b == other.b
 
@@ -676,11 +679,13 @@ class QuadInt:
 
             return self.a == int(real) * self.ring.den and self.b == int(imag)
 
-        return False
+        return NotImplemented
 
-    def __ne__(self, other: object) -> bool:
-        # This shouldn't be required but mypyc is really messing this up...
-        return not self.__eq__(other)
+    def __ne__(self, other: object):
+        # This shouldn't be required but mypyc is really messing this up... NotImplemented passes through, since it is
+        #   no answer to negate (`not NotImplemented` is a DeprecationWarning, and a TypeError since Python 3.14)
+        eq = self.__eq__(other)
+        return eq if eq is NotImplemented else not eq
 
     def __hash__(self) -> int:
         # Equal objects must hash the same, so hash like the Python numbers that __eq__ says these are equal to
