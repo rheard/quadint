@@ -393,7 +393,7 @@ class HarperRing(RealNormEuclidRing):
             ArithmeticError: In the event of a parity mismatch.
             NotImplementedError: If no quotient reduces phi. That can happen, since phi is not a Euclidean function
                 for every pair (see the class docstring).
-        """  # ruff: ignore[docstring-extraneous-exception] (raised by the shared hyperbola-branch search)
+        """  # ruff: ignore[extraneous-docstring-exception] (raised by the shared hyperbola-branch search)
         y_norm = abs(y)  # signed norm (may be negative for D>0)
         abs_y_norm = abs(y_norm)
         if abs_y_norm == 0:
@@ -429,7 +429,7 @@ class HarperRing(RealNormEuclidRing):
         A0 = _round_div(num_a, y_norm)  # so x % y only depends on x's class mod y (see _round_div)
         B0 = _round_div(num_b, y_norm)
 
-        def B0_for_A(A: int) -> int:  # ruff: ignore[unused-function-argument]
+        def B0_for_A(A: int) -> int:  # ruff: ignore[unused-function-parameter]
             return B0
 
         dd = self.den * self.den

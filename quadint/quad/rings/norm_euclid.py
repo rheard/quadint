@@ -137,7 +137,7 @@ class RealNormEuclidRing(QuadraticRing):
         #   phi is never below |N| either, so any w with |N(w)| >= phi(y)**2 is out without working out its phi.
         limit = self._phi_from_abs_norm(abs_y_norm) ** 2
 
-        def B0_for_A(A: int) -> int:  # ruff: ignore[unused-function-argument]
+        def B0_for_A(A: int) -> int:  # ruff: ignore[unused-function-parameter]
             return B0
 
         # Prefer any phi-reducing remainder; among those, minimize phi(w), then distance to (A0,B0).

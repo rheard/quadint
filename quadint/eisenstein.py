@@ -26,7 +26,7 @@ class eisensteinint(QuadInt):
 
     # Cannot use DEFAULT_RING here as that would register eisensteinint as the default for Z[-3], which it isn't.
     # skip_basis has to take a positional argument too, since QuadInt._make passes it that way
-    def __init__(self, a: int = 0, b: int = 0, ring: QuadraticRing | None = _ZW, skip_basis: bool = False):  # ruff: ignore[boolean-type-hint-positional-argument, boolean-default-value-positional-argument]
+    def __init__(self, a: int = 0, b: int = 0, ring: QuadraticRing | None = _ZW, skip_basis: bool = False):  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default]
         """Initialize an eisensteinint instance."""
         super().__init__(a, b, ring, skip_basis=skip_basis)
 

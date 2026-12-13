@@ -30,7 +30,7 @@ class DualRing(QuadraticRing):
     SUPPORTS_DIVISION: ClassVar[bool] = True
 
     @classmethod
-    def accept_override(cls, D: int, den: int, default_den: int) -> bool:  # ruff: ignore[unused-class-method-argument]
+    def accept_override(cls, D: int, den: int, default_den: int) -> bool:  # ruff: ignore[unused-class-method-parameter]
         """Should this class be used for the given values?"""
         return D == 0
 
@@ -102,7 +102,7 @@ class SplitRing(QuadraticRing):
     SUPPORTS_DIVISION: ClassVar[bool] = True
 
     @classmethod
-    def accept_override(cls, D: int, den: int, default_den: int) -> bool:  # ruff: ignore[unused-class-method-argument]
+    def accept_override(cls, D: int, den: int, default_den: int) -> bool:  # ruff: ignore[unused-class-method-parameter]
         """Should this class be used for the given values?"""
         return D == 1
 
@@ -119,7 +119,7 @@ class SplitRing(QuadraticRing):
         qu0 = _round_div(u1, u2)
         qv0 = _round_div(v1, v2)
 
-        def B0_for_A(A: int) -> int:  # ruff: ignore[unused-function-argument]
+        def B0_for_A(A: int) -> int:  # ruff: ignore[unused-function-parameter]
             return qv0
 
         def score_for_AB(A: int, B: int) -> tuple[int, ...]:

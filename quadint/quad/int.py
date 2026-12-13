@@ -60,7 +60,7 @@ class QuadInt:
     INTERNAL_TO_BASIS_DEN: ClassVar[int] = 1
 
     # skip_basis isn't keyword-only, so that _make can pass it positionally (see there)
-    def __init__(self, a: int = 0, b: int = 0, ring: QuadraticRing | None = None, skip_basis: bool = False):  # ruff: ignore[boolean-type-hint-positional-argument, boolean-default-value-positional-argument]
+    def __init__(self, a: int = 0, b: int = 0, ring: QuadraticRing | None = None, skip_basis: bool = False):  # ruff: ignore[boolean-annotated-positional-parameter, boolean-positional-parameter-default]
         """Init and validate the integer works for this ring"""
         ring = ring or self.DEFAULT_RING
         if ring is None:
@@ -260,7 +260,7 @@ class QuadInt:
 
     @property
     def basis_a(self) -> int:
-        """a in the basis vector"""  # ruff: ignore[first-word-uncapitalized]
+        """a in the basis vector"""  # ruff: ignore[docstring-starts-with-lowercase-letter]
         (n00, n01), _ = self.INTERNAL_TO_BASIS
         den = self.INTERNAL_TO_BASIS_DEN
         x_num = n00 * self.a + n01 * self.b
@@ -269,7 +269,7 @@ class QuadInt:
 
     @property
     def basis_b(self) -> int:
-        """b in the basis vector"""  # ruff: ignore[first-word-uncapitalized]
+        """b in the basis vector"""  # ruff: ignore[docstring-starts-with-lowercase-letter]
         _, (n10, n11) = self.INTERNAL_TO_BASIS
         den = self.INTERNAL_TO_BASIS_DEN
         y_num = n10 * self.a + n11 * self.b

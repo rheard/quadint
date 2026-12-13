@@ -119,7 +119,7 @@ class TestQuadraticRing(RingTests):
         ],
         ids=repr,
     )
-    def test_contains_python_numbers(self, x: complex, ring: QuadraticRing, expected: bool):  # ruff: ignore[boolean-type-hint-positional-argument]
+    def test_contains_python_numbers(self, x: complex, ring: QuadraticRing, expected: bool):  # ruff: ignore[boolean-annotated-positional-parameter]
         """A Python number should be in a ring exactly when some element of the ring equals it."""
         assert (x in ring) is expected
 
@@ -1174,7 +1174,7 @@ class TestClassNumber:
         ],
         ids=str,
     )
-    def test_class_number_is_one(self, D: int, den: int, expected: bool):  # ruff: ignore[boolean-type-hint-positional-argument]
+    def test_class_number_is_one(self, D: int, den: int, expected: bool):  # ruff: ignore[boolean-annotated-positional-parameter]
         """Verify the class-number helper on a few known real quadratic discriminants."""
         assert (QuadraticRing(D, den).class_number == 1) is expected
 
