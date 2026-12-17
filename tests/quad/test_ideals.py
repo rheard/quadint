@@ -555,8 +555,8 @@ class TestOperations:
 
     def test_ideal_exponents(self):
         """
-        Nothing takes an ideal as an exponent, so whatever the base, ** raises TypeError in both builds (the compiled
-            one used to recurse until RecursionError, see the TODO on QuadInt.__rpow__)
+        Nothing takes an ideal as an exponent, so whatever the base, ** raises TypeError in both builds (built with
+            mypy before 2.5, the compiled one recursed until RecursionError)
         """
         ideal = ZN5.ideal(3, ZN5(1, 1))
         for base in (ideal, IdealClass(ideal), ZN5(1, 1), 2, 2.5, None, "a"):

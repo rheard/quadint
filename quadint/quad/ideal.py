@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import cache
 from itertools import product
 from math import gcd, isqrt, pi, prod, sqrt
-from typing import TYPE_CHECKING, ClassVar, NoReturn
+from typing import TYPE_CHECKING, ClassVar
 
 from sympy import factorint, primerange
 from sympy.polys.domains import ZZ
@@ -526,10 +526,6 @@ class Ideal:
 
         return NotImplemented
 
-    def __rfloordiv__(self, other: NoReturn) -> object:
-        # Only an ideal divides an ideal. Without this, 5 // I recursed when compiled (see QuadInt.__rpow__)
-        return NotImplemented
-
     def __contains__(self, x: object) -> bool:
         # A Python number only counts if it equals a ring element (QuadraticRing.__contains__), instead of being
         #   truncated the way arithmetic truncates it: 2.5 is not in (2), and 1.5 is in no ideal at all
@@ -647,11 +643,6 @@ class Ideal:
                 base *= base
 
         return result
-
-    def __rpow__(self, other: NoReturn) -> object:
-        # Nothing takes an ideal as an exponent. This only works around the mypyc bug at QuadInt.__rpow__, which had
-        #   2 ** I and I ** I recurse until RecursionError when compiled
-        return NotImplemented
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Ideal):
@@ -895,10 +886,6 @@ class IdealClass:
         form = _class_form(self.representative * other.representative)
         return IdealClass(_form_ideal(self.ring, form[0], form[1]), _form=form)
 
-    def __rmul__(self, other: NoReturn) -> object:
-        # Only a class multiplies a class. Without this, 5 * C recursed when compiled (see QuadInt.__rpow__)
-        return NotImplemented
-
     def __pow__(self, exp: int) -> IdealClass:
         if not isinstance(exp, int):
             return NotImplemented  # what the compiled build does with any other exponent (see Ideal.__pow__)
@@ -919,10 +906,6 @@ class IdealClass:
                 base *= base
 
         return result
-
-    def __rpow__(self, other: NoReturn) -> object:
-        # Nothing takes an ideal class as an exponent (this only works around the mypyc bug at QuadInt.__rpow__)
-        return NotImplemented
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, IdealClass):

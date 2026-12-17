@@ -618,7 +618,7 @@ class TestPow:
     def test_quadint_exponents(self):
         """
         Nothing takes a QuadInt as an exponent, an integer one included, so whatever the base, ** and pow raise
-            TypeError in both builds (the compiled one used to recurse until RecursionError, see QuadInt.__rpow__)
+            TypeError in both builds (built with mypy before 2.5, the compiled one recursed until RecursionError)
         """
         x = ZI(1, 2)
         for exp in (x, ZI(2, 0), Z5(1, 1), eisensteinint(2)):
