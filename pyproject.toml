@@ -1,6 +1,6 @@
 [build-system]
 requires = [
-    "mypy[mypyc]>=1.20.2",
+    "mypy[mypyc]>=2.5.0",
     "setuptools",
 
     # This is for the build system, only used for mypyc linkage.
@@ -39,7 +39,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = [
-    "mypy[mypyc]>=1.20.2",
+    "mypy[mypyc]>=2.5.0",
     "setuptools",
     "pytest-xdist",
     "ruff",

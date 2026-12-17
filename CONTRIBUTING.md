@@ -26,7 +26,7 @@ Never build the extension inside your working tree. Python imports a compiled mo
 mkdir ../quadint-build
 git archive HEAD quadint tests setup.py pyproject.toml README.md | tar -x -C ../quadint-build
 cd ../quadint-build
-python -m pip install "mypy[mypyc]" setuptools "sympy<=1.12.1"   # the build needs sympy's py.typed
+python -m pip install "mypy[mypyc]>=2.5" setuptools "sympy<=1.12.1"   # the build needs sympy's py.typed
 python setup.py build_ext --inplace
 CI=1 python -m pytest -n auto tests
 ```
