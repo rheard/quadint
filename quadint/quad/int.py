@@ -10,11 +10,6 @@ from sympy import factorint, isprime
 if TYPE_CHECKING:
     from quadint.quad.rings import Factorization, QuadraticRing
 
-# The Python numbers that operations take besides QuadInt: a tuple for isinstance, since mypyc complains about a union
-#   there. Compiled, that isinstance copies the tuple on every call, a quarter of a + b, so the operations that usually
-#   get a QuadInt test for that first. (The annotation is for the stubs: stubgen writes Incomplete for this otherwise.)
-_OTHER_OP_TYPES: tuple[type[complex], type[int], type[float]] = (complex, int, float)
-
 # CPython hashes a complex as hash(real) + sys.hash_info.imag * hash(imag), wrapped to a signed machine word
 _HASH_IMAG: int = sys.hash_info.imag
 _HASH_WORD: int = 1 << sys.hash_info.width
@@ -218,7 +213,7 @@ class QuadInt:
 
     def _coerce(self, x: complex | int | float | QuadInt, method: str) -> QuadInt:
         """Return x as an element of this ring, or raise TypeError naming `method` (operators return NotImplemented)."""
-        if not isinstance(x, QuadInt) and isinstance(x, _OTHER_OP_TYPES):
+        if isinstance(x, (int, float, complex)):
             x = self._from_obj(x)
 
         if not isinstance(x, QuadInt):
@@ -279,7 +274,7 @@ class QuadInt:
     # endregion
 
     def __add__(self, other: complex | int | float | QuadInt):
-        if not isinstance(other, QuadInt) and isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             other = self._from_obj(other)
 
         if isinstance(other, QuadInt):
@@ -292,7 +287,7 @@ class QuadInt:
         return self.__add__(other)
 
     def __sub__(self, other: complex | int | float | QuadInt):
-        if not isinstance(other, QuadInt) and isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             other = self._from_obj(other)
 
         if isinstance(other, QuadInt):
@@ -319,7 +314,7 @@ class QuadInt:
         raise ValueError(f"{self} is not a unit")
 
     def __mul__(self, other: complex | int | float | QuadInt):
-        if not isinstance(other, QuadInt) and isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             other = self._from_obj(other)
 
         if isinstance(other, QuadInt):
@@ -354,11 +349,11 @@ class QuadInt:
     # Not just `exp: float`, since mypyc would turn an int exponent into a double and lose every bit past 2**53
     def __pow__(self, exp: int | float, mod: complex | int | float | QuadInt | None = None):
         # The compiled build turns any other exponent away before getting here, so this has pure Python do the same,
-        #   rather than take whatever int() takes, like '2'. (An isinstance on a single type compiles to a quick check.)
-        if not (isinstance(exp, int) or isinstance(exp, float)):  # ruff: ignore[duplicate-isinstance-call]
+        #   rather than take whatever int() takes, like '2'
+        if not isinstance(exp, (int, float)):
             return NotImplemented
 
-        if mod is not None and not isinstance(mod, QuadInt) and isinstance(mod, _OTHER_OP_TYPES):
+        if isinstance(mod, (int, float, complex)):
             mod = self._from_obj(mod)
 
         if mod is not None:
@@ -430,7 +425,7 @@ class QuadInt:
         Returns:
             tuple: The quotient and remainder of the division with other.
         """
-        if not isinstance(other, QuadInt) and isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             other = self._from_obj(other)
 
         if not isinstance(other, QuadInt):
@@ -440,7 +435,7 @@ class QuadInt:
         return self.ring.divmod(self, other)
 
     def __rdivmod__(self, other: int | float | complex):
-        if isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             new_other = self._from_obj(other)
             return new_other.__divmod__(self)
 
@@ -450,7 +445,7 @@ class QuadInt:
         return self.__floordiv__(other)
 
     def __rtruediv__(self, other: int | float | complex):
-        if isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             new_other = self._from_obj(other)
             return new_other.__truediv__(self)
 
@@ -462,7 +457,7 @@ class QuadInt:
         return qr if qr is NotImplemented else qr[0]
 
     def __rfloordiv__(self, other: int | float | complex):
-        if isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             new_other = self._from_obj(other)
             return new_other.__floordiv__(self)
 
@@ -473,7 +468,7 @@ class QuadInt:
         return qr if qr is NotImplemented else qr[1]
 
     def __rmod__(self, other: int | float | complex):
-        if isinstance(other, _OTHER_OP_TYPES):
+        if isinstance(other, (int, float, complex)):
             new_other = self._from_obj(other)
             return new_other.__mod__(self)
 

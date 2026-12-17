@@ -16,8 +16,6 @@ if TYPE_CHECKING:
 
     from quadint.quad.rings import QuadraticRing
 
-_IDEAL_OP_TYPES: tuple[type[complex], type[int], type[float], type[QuadInt]] = (complex, int, float, QuadInt)
-
 
 def _coords(x: QuadInt) -> tuple[int, int]:
     """Return coordinates in the ring's integral basis (1, w)."""
@@ -529,7 +527,7 @@ class Ideal:
     def __contains__(self, x: object) -> bool:
         # A Python number only counts if it equals a ring element (QuadraticRing.__contains__), instead of being
         #   truncated the way arithmetic truncates it: 2.5 is not in (2), and 1.5 is in no ideal at all
-        if not isinstance(x, _IDEAL_OP_TYPES) or x not in self.ring:
+        if not isinstance(x, (QuadInt, int, float, complex)) or x not in self.ring:
             return False
 
         if isinstance(x, complex) and not x.imag:
@@ -572,7 +570,7 @@ class Ideal:
     #   also lets sum() add up ideals (it starts from 0, the zero ideal).
     def __add__(self, other: complex | int | float | QuadInt | Ideal):
         """Return the sum I + J, the smallest ideal that holds both, which is their gcd in a maximal order."""
-        if isinstance(other, _IDEAL_OP_TYPES):
+        if isinstance(other, (QuadInt, int, float, complex)):
             other = Ideal(self.ring, other)
 
         if not isinstance(other, Ideal):
@@ -585,7 +583,7 @@ class Ideal:
         return Ideal(self.ring, _hnf=_lattice_hnf([_coords(x) for x in (*self.basis, *other.basis)]))
 
     def __radd__(self, other: complex | int | float | QuadInt):
-        if isinstance(other, _IDEAL_OP_TYPES):
+        if isinstance(other, (QuadInt, int, float, complex)):
             return Ideal(self.ring, other) + self
 
         return NotImplemented
@@ -611,14 +609,14 @@ class Ideal:
             #   without also multiplying them by w the way generators of an ideal need.
             return Ideal(self.ring, _hnf=_lattice_hnf([_coords(x * y) for x, y in product(self.basis, other.basis)]))
 
-        if isinstance(other, _IDEAL_OP_TYPES):
+        if isinstance(other, (QuadInt, int, float, complex)):
             scalar = _coerce(self.ring, other)
             return Ideal(self.ring, *(scalar * x for x in self.basis))
 
         return NotImplemented
 
     def __rmul__(self, other: complex | int | float | QuadInt):
-        if isinstance(other, _IDEAL_OP_TYPES):
+        if isinstance(other, (QuadInt, int, float, complex)):
             scalar = _coerce(self.ring, other)
             return Ideal(self.ring, *(scalar * x for x in self.basis))
 
