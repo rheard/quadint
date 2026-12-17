@@ -162,10 +162,6 @@ class PrimeIdealData:
             and self.root == other.root
         )
 
-    def __ne__(self, other: object) -> bool:
-        # This shouldn't be required but mypyc is really messing this up...
-        return not self.__eq__(other)
-
     def __hash__(self) -> int:
         """Hash the immutable identity of this prime-ideal record."""
         return hash(
@@ -454,10 +450,6 @@ class QuadraticRing:
         # Adding type here (and in hash) makes sure that we can still easily and simply cache those methods, while
         #   still making sure each QuadraticRing type's cache is separate from each other
         return type(self) is type(other) and self.D == other.D and self.den == other.den
-
-    def __ne__(self, other: object) -> bool:
-        # Work around occasional mypyc glue-generation assertions for __ne__.
-        return not self.__eq__(other)
 
     def __hash__(self) -> int:
         return hash((type(self), self.D, self.den))

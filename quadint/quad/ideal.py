@@ -648,10 +648,6 @@ class Ideal:
 
         return self.ring == other.ring and self.hnf == other.hnf
 
-    def __ne__(self, other: object) -> bool:
-        # This shouldn't be required but mypyc is really messing this up...
-        return not self.__eq__(other)
-
     def __hash__(self) -> int:
         return hash((self.ring, self.hnf))
 
@@ -911,10 +907,6 @@ class IdealClass:
 
         return self.ring is other.ring and self._form == other._form
 
-    def __ne__(self, other: object) -> bool:
-        # This shouldn't be required but mypyc is really messing this up...
-        return not self.__eq__(other)
-
     def __hash__(self) -> int:
         return hash((self.representative.ring, self._form))
 
@@ -1086,10 +1078,6 @@ class ClassGroup:
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, ClassGroup) and self.ring == other.ring
-
-    def __ne__(self, other: object) -> bool:
-        # This shouldn't be required but mypyc is really messing this up...
-        return not self.__eq__(other)
 
     def __hash__(self) -> int:
         return hash(self.ring)

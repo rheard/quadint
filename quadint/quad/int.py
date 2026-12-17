@@ -663,12 +663,6 @@ class QuadInt:
 
         return NotImplemented
 
-    def __ne__(self, other: object):
-        # This shouldn't be required but mypyc is really messing this up... NotImplemented passes through, since it is
-        #   no answer to negate (`not NotImplemented` is a DeprecationWarning, and a TypeError since Python 3.14)
-        eq = self.__eq__(other)
-        return eq if eq is NotImplemented else not eq
-
     def __hash__(self) -> int:
         # Equal objects must hash the same, so hash like the Python numbers that __eq__ says these are equal to
         if self.b == 0:
