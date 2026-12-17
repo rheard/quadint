@@ -966,6 +966,18 @@ class TestIndex:
         with pytest.raises(TypeError):
             int(Z2(3, 1))
 
+    def test_as_index(self):
+        """A pure integer works wherever Python takes an index, and anything else raises TypeError there."""
+        assert operator.index(ZE(6, 0)) == 3
+        assert [10, 20, 30, 40][complexint(3, 0)] == 40
+        assert list(range(Z2(-4, 0), complexint(2, 0))) == [-4, -3, -2, -1, 0, 1]
+
+        with pytest.raises(TypeError):
+            operator.index(complexint(1, 2))
+
+        with pytest.raises(TypeError):
+            operator.getitem([10, 20, 30, 40], Z2(1, 1))
+
 
 class TestFloat:
     """Tests for __float__ conversion"""
