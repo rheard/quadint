@@ -1079,15 +1079,40 @@ class QuadraticRing:
         get deterministic output. That representative has a positive leading coefficient, so gcd(6, 4) == 2
         and coprime inputs give 1 (and in Z[i] it is in the first quadrant).
 
-        Notes:
-            - Implemented via `xgcd()`, so it is available exactly when `xgcd()` is available.
-            - Raises `NotImplementedError` in rings that are not PIDs, like Z[sqrt(-5)] and the dual integers.
+        It takes xgcd's steps without the Bezout coefficients, which cost more than the gcd itself, most of all where
+            they come from the ideal (a, b).
 
         Returns:
             g: A *canonical associate* such that g divides both `a` and `b`,
                 and for any `d` dividing both `a` and `b`, `d` also divides `g`.
+
+        Raises:
+            NotImplementedError: If this ring is not a PID, like Z[sqrt(-5)] and the dual integers.
+            ArithmeticError: If (a, b) turned out not to be principal after all, which would mean this ring is not
+                really a PID.
         """
-        g, _, _ = self.xgcd(a, b)
+        if not self._is_pid():
+            raise NotImplementedError("gcd needs a principal ideal domain, a maximal order with class number one")
+
+        if not a:
+            return b._canonical_associate()
+
+        if not b:
+            return a._canonical_associate()
+
+        # Euclid, where xgcd runs it. If a quotient search gives up, (a, b) is left at the last pair, which generates
+        #   the same ideal, so this finishes from that ideal as xgcd does.
+        if self.supports_division() and not self._XGCD_FROM_IDEAL:
+            with suppress(NotImplementedError):
+                while b:
+                    a, b = b, self.divmod(a, b)[1]
+
+                return a._canonical_associate()
+
+        g = self.ideal(a, b)._generator()  # already the canonical associate, and uncached (see xgcd)
+        if g is None:
+            raise ArithmeticError(f"({a}, {b}) is not a principal ideal, so this ring is not a PID")
+
         return g
 
     def _residue(self, x: QuadInt, m: QuadInt) -> QuadInt:

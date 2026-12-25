@@ -1998,6 +1998,29 @@ class TestGcdXgcd(QuadIntTests):
         g = a.gcd(b)
         assert d.divides(g) is True
 
+    @pytest.mark.parametrize("D", [-163, -19, -11, -3, -1, 2, 5, 13, 14, 69, 83], ids=str)
+    def test_gcd_matches_xgcd(self, D: int):
+        """
+        Without the Bezout coefficients, gcd takes xgcd's steps, so it should give the same g, zeros and units included.
+
+        These rings take each way there: Euclid, imaginary and real (and Clark's D=69), the PIDs without division
+            (-163 and -19), and the Harper rings, which go straight to the ideal (a, b) (14 and 83).
+            test_xgcd_when_euclid_gives_up has pairs where plain Euclid gives up.
+        """
+        Q = QuadraticRing(D)
+        rng = random.Random(31_000 + D)
+
+        c = _rand_elem(rng, Q, 20)
+        values = [Q.zero, Q.one, -Q.one, Q.from_obj(6)]
+        values += [_rand_elem(rng, Q, 300) for _ in range(6)]
+        values += [c * _rand_elem(rng, Q, 300) for _ in range(6)]  # with a common factor, so not every gcd is a unit
+
+        for a in values:
+            for b in values:
+                g = Q.xgcd(a, b)[0]
+                assert Q.gcd(a, b) == g
+                assert type(Q.gcd(a, b)) is type(g)
+
 
 class TestInvModAndNegativePow(QuadIntTests):
     """Tests for inv_mod and negative exponents in pow(x, e, mod)."""
