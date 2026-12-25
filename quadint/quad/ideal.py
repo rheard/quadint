@@ -395,12 +395,14 @@ class Ideal:
                 out.extend([prime_ideal] * (exponent // prime_norm_exp))
                 continue
 
+            # Only one prime lies over a p that divides the conductor, so with two, p doesn't, and they are invertible.
+            #   So holding self is dividing it here (see divides), even in a non-maximal order.
             for prime_ideal in prime_ideals:
                 power = self.ring.unit_ideal()
                 multiplicity = 0
                 for _ in range(exponent):
                     power *= prime_ideal
-                    if power.divides(self):
+                    if power._contains_ideal(self):
                         multiplicity += 1
                     else:
                         break
@@ -412,12 +414,27 @@ class Ideal:
 
         return tuple(out)
 
+    def _contains_ideal(self, other: Ideal) -> bool:
+        """Is other inside this ideal? Every multiple of this ideal is."""
+        return all(x in self for x in other.basis)
+
     def divides(self, other: Ideal) -> bool:
-        """Return True iff this ideal divides other."""
+        """Return True iff this ideal divides other, so that other == self * q for some integral ideal q."""
         if self.ring is not other.ring:
             raise TypeError("Cannot compare ideals from different rings")
 
-        return all(x in self for x in other.basis)
+        if not self._contains_ideal(other):
+            return False
+
+        # Holding other is dividing it when self is invertible (q is then self**-1 * other), as every ideal is whose
+        #   norm is coprime to the conductor (which divides 2*D), and every nonzero ideal of a maximal order. Another
+        #   can hold other without dividing it, like (2, 1 + sqrt(-3)) and (2) in Z[sqrt(-3)]. Every q with
+        #   self * q == other is inside other.colon(self), the largest q with self * q inside other, so self divides
+        #   other exactly when that q reaches it.
+        if gcd(self.norm, 2 * self.ring.D) == 1 or self.ring._is_maximal():
+            return True
+
+        return self * other.colon(self) == other
 
     def colon(self, other: Ideal) -> Ideal:
         """Return the colon ideal (self : other)."""
@@ -509,7 +526,7 @@ class Ideal:
         if self.norm % other.norm:
             raise ValueError("Ideal division is not exact")
 
-        if not other.divides(self):
+        if not other._contains_ideal(self):  # not divides, as the product below settles that without another colon
             raise ValueError("Ideal division is not exact")
 
         quotient = self.colon(other)

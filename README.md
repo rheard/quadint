@@ -399,7 +399,7 @@ print(decompose_number(91, no_trivial_solutions=False))
 
 ### Ideals (`Ideal`)
 
-* `I.norm`, `x in I`, `I + J` (their gcd, in a maximal order), `I * J`, `I**k`, `I // J` (exact quotient), `I.divides(J)`, `I.conjugate()`
+* `I.norm`, `x in I`, `I + J` (their gcd, in a maximal order), `I * J`, `I**k`, `I // J` (exact quotient), `I.divides(J)` (whether `J == I * K` for some ideal `K`, which in a maximal order just means `J` is inside `I`), `I.conjugate()`
 * `I.is_prime`, `I.factor()` (prime ideals, with repeats), `I.is_principal`, `I.principal_generator()`
 
 

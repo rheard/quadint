@@ -14,7 +14,7 @@ from sympy.solvers.diophantine.diophantine import diop_DN
 
 from quadint.quad.ideal import ClassGroup, Ideal, _bezout_coefficients, _coords
 from quadint.quad.int import QuadInt
-from quadint.utils import _sqrt_mod_prime
+from quadint.utils import _is_squarefree, _sqrt_mod_prime
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -876,6 +876,19 @@ class QuadraticRing:
             bool: Whether factor and factor_detail work in this ring.
         """
         return self._is_pid()
+
+    @functools.cache
+    def _is_maximal(self) -> bool:
+        """
+        Return whether this is a quadratic field's maximal order, where every nonzero ideal is invertible.
+
+        Those have a squarefree D, and den=2 exactly when D % 4 == 1. The dual and split integers are no field's.
+
+        Returns:
+            bool: Whether this ring is the maximal order of Q(sqrt(D)).
+        """
+        D = self.D
+        return D not in (0, 1) and (D == -1 or _is_squarefree(D)) and self.den == (2 if D % 4 == 1 else 1)
 
     @functools.cache
     def _is_pid(self) -> bool:

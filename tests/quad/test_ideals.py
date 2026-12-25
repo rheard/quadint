@@ -12,7 +12,7 @@ from math import gcd
 import pytest
 
 from quadint import Ideal, QuadraticRing
-from quadint.quad.ideal import IdealClass, _bezout_coefficients, _canonical_hnf, _lattice_hnf  # ruff: ignore[import-private-name]
+from quadint.quad.ideal import IdealClass, _bezout_coefficients, _canonical_hnf, _from_coords, _lattice_hnf  # ruff: ignore[import-private-name]
 from tests.quad.test_rings import _rand_elem, ideal_prod
 
 ZN7 = QuadraticRing(-7)
@@ -603,7 +603,7 @@ class TestOperations:
         assert left * left.conjugate() == ZN5.ideal(3)
 
     def test_divides(self):
-        """Ideal divisibility should match containment of generated lattices."""
+        """In a maximal order, an ideal divides exactly the ideals inside it."""
         left, right = ZN5.prime_ideals_over(3)
         product = left * right
 
@@ -613,6 +613,43 @@ class TestOperations:
 
         with pytest.raises(TypeError, match="different rings"):
             left.divides(ZI.ideal(2))
+
+    def test_divides_non_invertible(self):
+        """In a non-maximal order, an ideal that is not invertible can hold another without dividing it."""
+        ring = QuadraticRing(-3, den=1)  # Z[sqrt(-3)], the order of conductor 2 in the Eisenstein integers
+        prime = ring.ideal(2, ring(1, 1))
+        two = ring.ideal(2)
+
+        # prime holds (2), but prime * q == (2) has no integral q: every one lies in (2).colon(prime), which is prime,
+        #   and prime * prime is 2 * prime, which is smaller than (2)
+        assert prime._contains_ideal(two)
+        assert two.colon(prime) == prime
+        assert prime * prime == two * prime
+        assert not prime.divides(two)
+        with pytest.raises(ValueError, match="not exact"):
+            _ = two // prime
+
+        assert prime.divides(prime * prime)
+        assert prime.divides(two * prime)
+        assert ring.ideal(7, ring(2, 1)).divides(ring.ideal(7))  # norm 7, coprime to 2*D, so invertible
+
+    @pytest.mark.parametrize(("D", "den"), [(-3, 1), (5, 1), (-12, 1), (-27, 2), (1, 1), (-7, 2)], ids=str)
+    def test_divides_matches_brute_force(self, D: int, den: int):
+        """I divides J exactly when J == I * K for an ideal K, which has N(K) <= N(J) as J is inside it."""
+        ring = QuadraticRing(D, den)
+        # Every ideal of norm up to 16, from the HNFs (a, b, c) whose lattice the ideal it generates gives back
+        ideals = [ring.zero_ideal()]
+        for a in range(1, 17):
+            for c in range(1, 16 // a + 1):
+                for b in range(a):
+                    ideal = ring.ideal(_from_coords(ring, a, 0), _from_coords(ring, b, c))
+                    if ideal.hnf == (a, b, c):
+                        ideals.append(ideal)
+
+        for left in ideals:
+            multiples = {left * right for right in ideals}
+            for ideal in ideals:
+                assert left.divides(ideal) is (ideal in multiples)
 
     def test_factor(self):
         """Factoring an ideal should reconstruct the original ideal."""
