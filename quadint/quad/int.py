@@ -570,6 +570,9 @@ class QuadInt:
         """
         den = self.ring.den
         num = self.a * self.a - self.ring.D * self.b * self.b
+        if den == 1:
+            return num
+
         dd = den * den
         d, m = divmod(num, dd)
         if m != 0:
