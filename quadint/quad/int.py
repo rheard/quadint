@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 
 from math import gcd, isqrt
-from typing import TYPE_CHECKING, ClassVar, Iterator  # ruff: ignore[deprecated-import]
+from typing import TYPE_CHECKING, ClassVar, Final, Iterator  # ruff: ignore[deprecated-import]
 
 from sympy import factorint, isprime
 
@@ -41,9 +41,12 @@ class QuadInt:
 
     __slots__ = ("ring", "a", "b")
 
-    ring: QuadraticRing
-    a: int
-    b: int
+    # The hash comes from these, and values are shared (a cached fundamental unit or principal generator, the
+    #   elements of a factorization), so they can't change after __init__. Compiled, mypyc gives Final attributes no
+    #   setter, so assigning one raises AttributeError. Run from source, only a type checker catches it.
+    ring: Final[QuadraticRing]
+    a: Final[int]
+    b: Final[int]
 
     SYMBOL: ClassVar[str] = "*sqrt({D})"
     DEFAULT_RING: ClassVar[QuadraticRing | None] = None

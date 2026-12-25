@@ -1161,6 +1161,34 @@ class TestEqualityWithOtherTypes:
         assert one != complexint(2)
 
 
+@pytest.mark.skipif(os.getenv("CI", "").lower() not in {"1", "true", "yes"}, reason="Compiled-only test")
+class TestReadOnlyFields:
+    """Tests that a value's fields can't change once built (compiled: from source, only a type checker stops it)"""
+
+    @pytest.mark.parametrize(
+        "x",
+        [complexint(1, 2), eisensteinint(1, 2), dualint(1, 2), splitint(1, 2), Z5(1, 1)],
+        ids=repr,
+    )
+    @pytest.mark.parametrize("name", ["a", "b", "ring"])
+    def test_cannot_assign_or_delete(self, x: QuadInt, name: str):
+        """The hash comes from a, b and the ring, so changing one would lose the value as a dict key."""
+        with pytest.raises(AttributeError, match="not writable"):
+            setattr(x, name, getattr(x, name))
+
+        with pytest.raises(AttributeError, match="not writable"):
+            delattr(x, name)
+
+    def test_shared_values_stay_put(self):
+        """A cached principal generator is the same object every time, so it can't be changed for later callers."""
+        g = ZI.ideal(3).principal_generator()
+        assert g is ZI.ideal(3).principal_generator()
+        with pytest.raises(AttributeError, match="not writable"):
+            setattr(g, "a", 2)  # ruff: ignore[setattr-with-constant]
+
+        assert g in ZI.ideal(3)
+
+
 class TestContent:
     """Tests for the content method"""
 

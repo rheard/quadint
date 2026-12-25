@@ -246,7 +246,7 @@ print(tuple(z))      # (2, 3)
 print(z.a, z.b, z.ring.den)  # 1 3 2
 ```
 
-Prefer `basis`, `basis_a`, `basis_b`, and type-specific aliases such as `real` / `omega` when presenting values to users. Prefer the internal `.a` and `.b` fields only when implementing arithmetic, division, factorization, or another low-level ring operation.
+Prefer `basis`, `basis_a`, `basis_b`, and type-specific aliases such as `real` / `omega` when presenting values to users. Prefer the internal `.a` and `.b` fields only when implementing arithmetic, division, factorization, or another low-level ring operation. Like Python numbers, values never change: they are hashed and shared, so `.a`, `.b` and `.ring` can't be assigned (the installed package raises `AttributeError`, and a type checker flags it).
 
 ---
 
