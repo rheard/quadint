@@ -37,24 +37,17 @@ def _canonical_pair(
     Returns:
         tuple: The found canonical pair.
     """
-    candidates: list[tuple[int, int]] = []
+    # Times w, a + b*w is -b + (a - b)*w, and its conjugate is (a - b) - b*w, so the units and conjugation permute the
+    #   magnitudes |a|, |b| and |a - b|. A pair with a, b >= 0 has |a - b| <= max(a, b), so its larger coordinate is
+    #   the largest of the three, and the smaller can be either of the other two. So the least pair puts the smallest
+    #   first, and when that is 0, every pair in the orbit is a trivial one (a == 0, b == 0 or a == b).
+    a, b = z.basis
+    x, y, diff = abs(a), abs(b), abs(a - b)
+    smallest = min(x, y, diff)
+    if no_trivial_solutions and smallest == 0:
+        return None
 
-    for base in (z, z.conjugate()):
-        for unit in base.units:
-            w = base * unit
-
-            a = w.real
-            b = w.omega
-
-            if a < 0 or b < 0:
-                continue
-
-            if no_trivial_solutions and (a == 0 or b in (0, a)):
-                continue
-
-            candidates.append((a, b))
-
-    return min(candidates) if candidates else None
+    return smallest, max(x, y, diff)
 
 
 def _prime_element(p: int) -> eisensteinint:
