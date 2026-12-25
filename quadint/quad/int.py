@@ -629,7 +629,7 @@ class QuadInt:
         return complex(self.a, self.b)
 
     def __bool__(self) -> bool:
-        return (self.a | self.b) != 0
+        return self.a != 0 or self.b != 0
 
     def __iter__(self) -> Iterator[int]:
         return iter(self.basis)
