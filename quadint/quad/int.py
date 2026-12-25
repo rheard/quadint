@@ -82,9 +82,13 @@ class QuadInt:
 
     def _make(self, a: int, b: int):
         """Construct a new value of *this* conceptual type from internal numerators a,b."""
-        # Every arithmetic result is built here, through an ordinary Python call even when compiled (self.__class__ is
-        #   only known at runtime). Matching skip_basis up by name would cost about a fifth of a + b, compiled or not,
-        #   so it goes positionally.
+        # Every arithmetic result is built here. self.__class__ is only known at runtime, so compiled, calling it is an
+        #   ordinary Python call that boxes a and b, but naming the class lets mypyc call its native constructor. So an
+        #   exact QuadInt gets that (complexint overrides this to do the same), and other subclasses the general call.
+        if type(self) is QuadInt:
+            return QuadInt(a, b, self.ring, True)  # ruff: ignore[boolean-positional-value-in-call]
+
+        # Matching skip_basis up by name would cost about a fifth of a + b, compiled or not, so it goes positionally
         return self.__class__(a, b, self.ring, True)  # ruff: ignore[boolean-positional-value-in-call]
 
     @property

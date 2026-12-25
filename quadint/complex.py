@@ -21,6 +21,13 @@ class complexint(QuadInt):
     SYMBOL: ClassVar[str] = "j"
     DEFAULT_RING: ClassVar[QuadraticRing | None] = _ZI
 
+    def _make(self, a: int, b: int):
+        # The native constructor, for the most common results (see QuadInt._make)
+        if type(self) is complexint:
+            return complexint(a, b, self.ring, True)  # ruff: ignore[boolean-positional-value-in-call]
+
+        return super()._make(a, b)
+
     @property
     def real(self) -> int:
         """Alias for complexint"""
