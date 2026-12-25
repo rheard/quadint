@@ -343,7 +343,7 @@ def decompose_number(
     sf_d, y_scale = (d, 1) if d in _HEEGNER_D else _squarefree_part_and_scale(d)
     if y_scale != 1:
         raw = decompose_number(
-            n_int,
+            factors,  # rather than n_int, which would only be factored again
             sf_d,
             check_count=None,
             limited_checks=limited_checks,
