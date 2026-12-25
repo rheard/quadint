@@ -274,7 +274,11 @@ class QuadInt:
     # endregion
 
     def __add__(self, other: complex | int | float | QuadInt):
-        if isinstance(other, (int, float, complex)):
+        if isinstance(other, (int, float)):
+            # Without making an element of other: n is (n*den)/den, with a float truncated the way _from_obj does
+            return self._make(self.a + int(other) * self.ring.den, self.b)
+
+        if isinstance(other, complex):
             other = self._from_obj(other)
 
         if isinstance(other, QuadInt):
@@ -287,7 +291,10 @@ class QuadInt:
         return self.__add__(other)
 
     def __sub__(self, other: complex | int | float | QuadInt):
-        if isinstance(other, (int, float, complex)):
+        if isinstance(other, (int, float)):
+            return self._make(self.a - int(other) * self.ring.den, self.b)
+
+        if isinstance(other, complex):
             other = self._from_obj(other)
 
         if isinstance(other, QuadInt):
@@ -314,7 +321,11 @@ class QuadInt:
         raise ValueError(f"{self} is not a unit")
 
     def __mul__(self, other: complex | int | float | QuadInt):
-        if isinstance(other, (int, float, complex)):
+        if isinstance(other, (int, float)):
+            n = int(other)
+            return self._make(self.a * n, self.b * n)
+
+        if isinstance(other, complex):
             other = self._from_obj(other)
 
         if isinstance(other, QuadInt):
