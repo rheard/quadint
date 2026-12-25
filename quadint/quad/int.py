@@ -653,7 +653,13 @@ class QuadInt:
     #   __eq__ gets a turn, and a type built on quadint can equal a QuadInt on either side of ==.
     def __eq__(self, other: object):
         if isinstance(other, QuadInt):
-            return self.ring is other.ring and self.a == other.a and self.b == other.b
+            if self.ring is other.ring:
+                return self.a == other.a and self.b == other.b
+
+            # An integer equals the same int in every ring, and hashes like it, so it has to equal that integer in
+            #   another ring too. Otherwise z == 1 == w with z != w, and a set of the three keeps one or two of them,
+            #   depending on the order they go in. Other elements of different rings stay apart, as in arithmetic.
+            return self.b == 0 and other.b == 0 and self.a * other.ring.den == other.a * self.ring.den
 
         # Python numbers compare exactly (unlike arithmetic, which truncates floats with int()), since anything equal
         #   has to hash the same too (see __hash__). Only the Gaussian integers reach past the real axis of complex.

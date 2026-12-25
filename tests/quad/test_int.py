@@ -1082,6 +1082,47 @@ class TestEqualityWithNumbers:
         assert number != x
 
 
+class TestEqualityAcrossRings:
+    """Tests for __eq__ and __hash__ between elements of different rings"""
+
+    RINGS = (ZI, ZE, QuadraticRing(-3, 1), ZN5, Z2, Z5, QuadraticRing(5, 1), Z1, QuadraticRing(1, 1), QuadraticRing(0))
+
+    def test_set_size_does_not_depend_on_order(self):
+        """complexint(1) and eisensteinint(1) both equal 1, so they have to equal each other too."""
+        z, w = complexint(1), eisensteinint(1)
+        assert z == w
+        assert w == z
+        assert len({z, 1, w}) == len({1, z, w}) == len({z, w, 1}) == 1
+
+    @pytest.mark.parametrize("n", [0, 1, -1, 3, 2**70], ids=str)
+    def test_integers_equal_across_rings(self, n: int):
+        """The same integer is equal in every ring, den=1 or 2, and hashes the same."""
+        xs = [R.from_obj(n) for R in self.RINGS]
+        for x, y in product(xs, repeat=2):
+            assert x == y
+            assert (x != y) is False
+            assert hash(x) == hash(y)
+
+        assert len({*xs, n}) == len({n, *xs}) == 1
+        assert all(x != n + 1 for x in xs)
+        assert all(x != R.from_obj(n + 1) for x, R in product(xs, self.RINGS))
+
+    @pytest.mark.parametrize(
+        ("x", "y"),
+        [
+            (QuadraticRing(-3, 1)(0, 1), ZE(0, 2)),  # sqrt(-3) in Z[sqrt(-3)] and in the Eisenstein integers
+            (QuadraticRing(5, 1)(1, 1), Z5(2, 2)),  # 1 + sqrt(5) in Z[sqrt(5)] and in Z[(1 + sqrt(5))/2]
+            (complexint(1, 1), eisensteinint(1, 1)),
+            (QuadraticRing(1, 1)(0, 1), Z1(0, 2)),  # j in both split-complex rings
+        ],
+        ids=repr,
+    )
+    def test_other_elements_stay_apart(self, x: QuadInt, y: QuadInt):
+        """Elements of different rings that are not integers are unequal, even where they are the same number."""
+        assert x != y
+        assert y != x
+
+
 class TestEqualityWithOtherTypes:
     """Tests for __eq__ and __ne__ against types quadint doesn't know"""
 
