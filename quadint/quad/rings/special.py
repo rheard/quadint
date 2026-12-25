@@ -191,64 +191,72 @@ class SplitRing(QuadraticRing):
 
         return self._uv_to_ab(qu, qv)
 
-    def _split_gcd(self, u1: int, v1: int, u2: int, v2: int) -> tuple[int, int]:
-        """Compute GCD in split coordinates, respecting den=1 parity constraints."""
-        gu = igcd(abs(u1), abs(u2))
-        gv = igcd(abs(v1), abs(v2))
+    def _split_gcd(self, u1: int, v1: int, u2: int, v2: int) -> tuple[int, int] | None:
+        """
+        GCD in split coordinates, or None if there is none, which only happens with den=1.
 
-        if self.den != 1 or gu == 0 or gv == 0:
+        In Z*Z (den=2) it is (gu, gv), the componentwise gcd. With den=1, d divides x when x's componentwise quotient
+            by d has both parts odd or both even. Odd factors keep parities, so beyond Z*Z only the powers of 2
+            matter: if those in d's parts are 2**s and 2**t, and in x's 2**s2 and 2**t2, d divides x only if
+            s == s2 exactly when t == t2. Let gu and gv have 2**ku and 2**kv, and x be an input with s2 == ku. A
+            common divisor with s == ku has t == t2 >= kv, so t == kv, and the same goes with u and v swapped. So
+            every common divisor has (s, t) == (ku, kv), or s < ku and t < kv, and divides (gu, gv), which is the
+            gcd when it divides both inputs.
+
+            When it does not, neither does anything with (ku, kv), so as a divisor's parts are both odd or both even,
+            the common divisors are those with s == t == 0, or 0 < s < ku and 0 < t < kv. The greatest would need
+            powers of 2 that are the same as or both larger than every other's, so there is one only when there is
+            one (s, t) of the second kind at most: none when min(ku, kv) == 1, and only (1, 1) when ku == kv == 2.
+            Both are at least 1 there, since an input with an odd u has an odd v, so gu and gv are both odd or both
+            even, and odd ones divide both inputs.
+
+        Returns:
+            tuple[int, int] | None: The gcd's split coordinates, neither negative, or None if there is no gcd.
+        """
+        gu = igcd(u1, u2)
+        gv = igcd(v1, v2)
+        # With den=1, (0, gv) is the gcd when both u are 0: those inputs have even v, and a common divisor with a
+        #   u that is not 0 has even quotients of both v, and so of gv (and the same goes with u and v swapped)
+        if self.den != 1 or not gu or not gv:
             return gu, gv
 
-        # For den=1: (gu, gv) must be in L (same parity) AND quotients must be in L.
-        # If both gu, gv are odd, quotient parity is automatically satisfied.
-        # If both even, quotients might fail; halve both until it works.
-        inputs = [(u1, v1), (u2, v2)]
+        if not (((u1 // gu) ^ (v1 // gv)) & 1 or ((u2 // gu) ^ (v2 // gv)) & 1):
+            return gu, gv
 
-        while gu > 0 and gv > 0:
-            # Ensure same parity
-            while (gu ^ gv) & 1:
-                if gu % 2 == 0:
-                    gu //= 2
-                else:
-                    gv //= 2
-
-            if gu == 0 or gv == 0:
-                break
-
-            # Both odd → guaranteed to work (proof: inputs have same parity,
-            # dividing by same-parity odd divisor preserves parity of quotient)
-            if gu & 1:
-                break
-
-            # Both even: check that all quotients have matching parity
-            ok = True
-            for ui, vi in inputs:
-                if ui == 0 and vi == 0:
-                    continue
-                qu = ui // gu
-                qv = vi // gv
-                if (qu ^ qv) & 1:
-                    ok = False
-                    break
-
-            if ok:
-                break
-
-            # Quotient parity mismatch: halve both
-            gu //= 2
-            gv //= 2
-
-        return gu, gv
+        ku = (gu & -gu).bit_length() - 1
+        kv = (gv & -gv).bit_length() - 1
+        if min(ku, kv) == 1:
+            return gu >> ku, gv >> kv
+        if ku == kv == 2:
+            return gu >> 1, gv >> 1
+        return None
 
     def gcd(self, a: QuadInt, b: QuadInt) -> QuadInt:
-        """GCD in split coordinates, respecting sublattice parity constraints."""
+        """
+        GCD in split coordinates, where multiplication is componentwise.
+
+        With den=2 this ring is Z*Z, where every two elements have a gcd. With den=1 it is the (u, v) with
+            u == v (mod 2), and some have none: 6 + 2j and 8 are (8, 4) and (8, 8), and 3 + j and 2, which are (4, 2)
+            and (2, 2), both divide both, but no common divisor is a multiple of both.
+
+        Returns:
+            QuadInt: The gcd's canonical associate, like QuadraticRing.gcd's.
+
+        Raises:
+            ValueError: If den=1 and a and b have no greatest common divisor.
+        """
         u1, v1 = _split_uv(a)
         u2, v2 = _split_uv(b)
 
-        gu, gv = self._split_gcd(u1, v1, u2, v2)
+        g = self._split_gcd(u1, v1, u2, v2)
+        if g is None:
+            raise ValueError(
+                f"{a} and {b} have no greatest common divisor in {self!r}: "
+                "none of their common divisors is a multiple of all the others",
+            )
 
-        g = self._uv_to_ab(gu, gv)
-        return g._canonical_associate()
+        gu, gv = g
+        return self._uv_to_ab(gu, gv)._canonical_associate()
 
     def xgcd(self, a: QuadInt, b: QuadInt) -> tuple[QuadInt, QuadInt, QuadInt]:
         """Extended GCD in split coordinates (den=2 only; den=1 ring is not a PID)."""

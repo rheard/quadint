@@ -455,6 +455,46 @@ class TestGcd(SplitIntTests):
             assert g.divides(a), f"gcd({a}, {b}) = {g} does not divide {a}"
             assert g.divides(b), f"gcd({a}, {b}) = {g} does not divide {b}"
 
+    def test_gcd_raises_when_there_is_none(self):
+        """Some pairs have common divisors but no greatest one, as only u == v (mod 2) is in the den=1 ring."""
+        # In split coordinates x and y are (8, 4) and (8, 8), and 3 + j and 2 are (4, 2) and (2, 2). Up to units, the
+        #   multiples of 3 + j that divide x are 3 + j and x, but 2 does not divide 3 + j (the quotient is (2, 1)),
+        #   and x does not divide y (the quotient is (1, 2)).
+        x, y = splitint(6, 2), splitint(8)
+        for d in (splitint(3, 1), splitint(2)):
+            assert d.divides(x)
+            assert d.divides(y)
+
+        with pytest.raises(ValueError, match="no greatest common divisor"):
+            _ = x.gcd(y)
+
+    @pytest.mark.parametrize("den", [1, 2], ids=str)
+    def test_gcd_matches_brute_force(self, den: int):
+        """
+        The gcd should divide both and be a multiple of every common divisor, and gcd should raise when none is.
+
+        Units flip the signs of split coordinates, so every element is an associate of one with nonnegative ones, and
+            those up to 8 are enough divisors to try: a divisor's coordinates are at most the inputs' where those are
+            not 0, and where both inputs have 0, only whether the divisor has 0 there matters.
+        """
+        Q = QuadraticRing(1, den)
+        # The elements with split coordinates (u, v), which den=1 needs to have the same parity
+        uv = [(u, v) for u in range(9) for v in range(9) if den == 2 or (u - v) % 2 == 0]
+        box = [Q((u + v) * den // 2, (u - v) * den // 2) for u, v in uv]
+        divisors = [frozenset(i for i, d in enumerate(box) if d.divides(x)) for x in box]
+
+        for i, x in enumerate(box):
+            for j, y in enumerate(box):
+                common = divisors[i] & divisors[j]
+                if any(common <= divisors[k] for k in common):
+                    g = x.gcd(y)
+                    assert g.divides(x)
+                    assert g.divides(y)
+                    assert all(box[k].divides(g) for k in common)
+                else:
+                    with pytest.raises(ValueError, match="no greatest common divisor"):
+                        _ = x.gcd(y)
+
 
 class TestXgcd(SplitIntTests):
     """Tests for extended GCD in split integers."""
