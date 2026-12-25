@@ -62,11 +62,13 @@ class PrimeIdealData:
 
     __slots__ = ("ring", "p", "index", "ideal", "root")
 
-    ring: QuadraticRing
-    p: int
-    index: int
-    ideal: Ideal
-    root: int | None
+    # The hash comes from all of these, and prime_ideals_data_over caches the records, so they can't change after
+    #   __init__ (read-only compiled, as on QuadInt)
+    ring: Final[QuadraticRing]
+    p: Final[int]
+    index: Final[int]
+    ideal: Final[Ideal]
+    root: Final[int | None]
 
     def __init__(
         self,

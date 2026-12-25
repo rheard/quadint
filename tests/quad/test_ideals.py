@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import operator
+import os
 import random
 
 from collections import Counter
@@ -278,6 +279,26 @@ class TestIter:
         assert values[0] == ZN5.zero
         assert len(values) == len(set(values))
         assert all(x in ideal for x in values)
+
+
+@pytest.mark.skipif(os.getenv("CI", "").lower() not in {"1", "true", "yes"}, reason="Compiled-only test")
+class TestReadOnlyFields:
+    """Tests that an ideal's fields can't change once built (compiled: from source, only a type checker stops it)"""
+
+    def test_ideal(self):
+        """An ideal hashes by its ring and HNF, and its basis and norm follow from those."""
+        ideal = ZN5.ideal(3, ZN5(1, 1))
+        for name in ("ring", "hnf", "basis", "norm"):
+            with pytest.raises(AttributeError, match="not writable"):
+                setattr(ideal, name, getattr(ideal, name))
+
+    def test_cached_prime_ideal_data(self):
+        """The prime ideal records are cached, and hashed by all their fields, so none of those can change."""
+        data = ZN5.prime_ideals_data_over(3)[0]
+        assert data is ZN5.prime_ideals_data_over(3)[0]
+        for name in ("ring", "p", "index", "ideal", "root"):
+            with pytest.raises(AttributeError, match="not writable"):
+                setattr(data, name, getattr(data, name))
 
 
 class TestPrimeIdeals:

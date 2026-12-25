@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import os
 import random
 
 import pytest
@@ -354,6 +355,15 @@ class TestGroupBehavior:
 
         assert group.generators is group.generators
         assert group.classes is group.classes
+
+    @pytest.mark.skipif(os.getenv("CI", "").lower() not in {"1", "true", "yes"}, reason="Compiled-only test")
+    def test_fields_are_read_only(self):
+        """A class hashes by its ring and form, and the cached group by its ring, so those can't change (compiled)."""
+        group = ClassGroup(ZN5)
+        for obj, names in [*((cls, ("representative", "_form")) for cls in group), (group, ("ring",))]:
+            for name in names:
+                with pytest.raises(AttributeError, match="not writable"):
+                    setattr(obj, name, getattr(obj, name))
 
 
 class TestReducedForms:

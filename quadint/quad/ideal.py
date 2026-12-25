@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import cache
 from itertools import product
 from math import gcd, isqrt, pi, prod, sqrt
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Final
 
 from sympy import factorint, primerange
 from sympy.polys.domains import ZZ
@@ -206,10 +206,12 @@ class Ideal:
 
     __slots__ = ("ring", "hnf", "basis", "norm")
 
-    ring: QuadraticRing
-    hnf: tuple[int, int, int]
-    basis: tuple[QuadInt, QuadInt]
-    norm: int
+    # The hash comes from ring and hnf, and ideals are shared (prime ideals and class representatives are cached), so
+    #   none of these can change after __init__ (read-only compiled, as on QuadInt)
+    ring: Final[QuadraticRing]
+    hnf: Final[tuple[int, int, int]]
+    basis: Final[tuple[QuadInt, QuadInt]]
+    norm: Final[int]
 
     def __init__(
         self,
@@ -228,11 +230,11 @@ class Ideal:
 
             a, b, c = int(_hnf[0]), int(_hnf[1]), int(_hnf[2])
             if a == 0 and b == 0 and c == 0:
-                self.hnf = (0, 0, 0)
+                hnf = (0, 0, 0)
             else:
                 if a == 0 or c == 0:
                     raise ValueError("Ideal HNF must be rank 2 or the zero ideal")
-                self.hnf = _canonical_hnf(a, b, c)
+                hnf = _canonical_hnf(a, b, c)
         else:
             if not generators:
                 raise TypeError("expected at least one generator or _hnf")
@@ -243,9 +245,10 @@ class Ideal:
                 x = _coerce(ring, g)
                 vectors.extend((_coords(x), _coords(x * w)))
 
-            self.hnf = _lattice_hnf(vectors)
+            hnf = _lattice_hnf(vectors)
 
-        a, b, c = self.hnf
+        self.hnf = hnf  # once, as mypy only lets __init__ assign a Final attribute in one place
+        a, b, c = hnf
         self.basis = (_from_coords(ring, a, 0), _from_coords(ring, b, c))
         self.norm = abs(a * c)
 
@@ -816,31 +819,34 @@ class IdealClass:
 
     __slots__ = ("representative", "_order", "_form")
 
-    representative: Ideal
+    # The hash comes from these, so they can't change after __init__ (read-only compiled). _order is only a cache.
+    representative: Final[Ideal]
     _order: int | None
-    _form: tuple[int, int, int]
+    _form: Final[tuple[int, int, int]]
 
     def __init__(self, representative: Ideal, *, _form: tuple[int, int, int] | None = None) -> None:
         """Create the ideal class represented by a nonzero, invertible integral ideal (with its form, if known)."""
         self.representative = representative
         self._order = None
-        if _form is not None:
-            self._form = _form  # from __mul__ or ClassGroup, which pass the form of an ideal they built from it
-            return
+        # __mul__ and ClassGroup pass the form of an ideal they built from it, and other ideals are checked and get
+        #   theirs here. Then it is assigned once, as mypy only lets __init__ assign a Final attribute in one place.
+        if _form is None:
+            ring = representative.ring
+            norm = representative.norm
+            if norm == 0:
+                raise ValueError("The zero ideal does not define an ideal class")
 
-        ring = representative.ring
-        norm = representative.norm
-        if norm == 0:
-            raise ValueError("The zero ideal does not define an ideal class")
+            # Only invertible ideals have a class. Every nonzero ideal of a maximal order is invertible, but other
+            #   orders have some that are not, like (2, 1 + sqrt(-3)) in Z[sqrt(-3)], where P*P == 2*P so no power of
+            #   P is ever principal (and order would never return). An ideal I is invertible exactly when
+            #   I * conj(I) == (N(I)), and it always is when N(I) is coprime to the order's conductor, which divides
+            #   2*D.
+            if gcd(norm, 2 * ring.D) > 1 and representative * representative.conjugate() != ring.ideal(norm):
+                raise ValueError(f"{representative} is not invertible, so it does not define an ideal class")
 
-        # Only invertible ideals have a class. Every nonzero ideal of a maximal order is invertible, but other orders
-        #   have some that are not, like (2, 1 + sqrt(-3)) in Z[sqrt(-3)], where P*P == 2*P so no power of P is ever
-        #   principal (and order would never return). An ideal I is invertible exactly when I * conj(I) == (N(I)),
-        #   and it always is when N(I) is coprime to the order's conductor, which divides 2*D.
-        if gcd(norm, 2 * ring.D) > 1 and representative * representative.conjugate() != ring.ideal(norm):
-            raise ValueError(f"{representative} is not invertible, so it does not define an ideal class")
+            _form = _class_form(representative)
 
-        self._form = _class_form(representative)
+        self._form = _form
 
     @property
     def ring(self) -> QuadraticRing:
@@ -936,7 +942,7 @@ class ClassGroup:
 
     _CACHE: ClassVar[dict[tuple[type, int, int], ClassGroup]] = {}
 
-    ring: QuadraticRing
+    ring: Final[QuadraticRing]  # the hash and the cache key come from it, so it can't change (read-only compiled)
     _classes: tuple[IdealClass, ...] | None
     _generators: tuple[IdealClass, ...] | None
     _initialized: bool
