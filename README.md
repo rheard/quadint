@@ -374,6 +374,7 @@ print(decompose_number(91, no_trivial_solutions=False))
 
 ### Ring instance (`QuadraticRing`)
 
+* `Q.D`, `Q.den` (read-only, as every `QuadraticRing(D, den)` is the same cached ring)
 * `Q(a: int = 0, b: int = 0) -> QuadInt` (the numerators of $(a + b\sqrt{D}) / \mathrm{den}$, so with `den=2` they must have the same parity)
 * `Q.from_ab(a: int, b: int) -> QuadInt` ($a + b\sqrt{D}$, whatever `den` is)
 * `Q.from_obj(x) -> QuadInt` (embed `int`/`float`, and `complex` only in the Gaussian integers)

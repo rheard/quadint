@@ -134,6 +134,20 @@ class TestQuadraticRing(RingTests):
         assert eisensteinint(0, 1) not in ZI
         assert QuadraticRing(-3, 1)(0, 1) not in ZE  # sqrt(-3), like the elements of another ring it equals none of
 
+    @pytest.mark.skipif(os.getenv("CI", "").lower() not in {"1", "true", "yes"}, reason="Compiled-only test")
+    @pytest.mark.parametrize(
+        "ring",
+        [ZI, ZE, QuadraticRing(5, 1), QuadraticRing(14), QuadraticRing(0), QuadraticRing(1, 1)],
+        ids=repr,
+    )
+    def test_parameters_are_read_only(self, ring: QuadraticRing):
+        """Every QuadraticRing(D, den) is one cached ring hashed by D and den, so they can't change under its users."""
+        for name in ("D", "den"):
+            with pytest.raises(AttributeError, match="not writable"):
+                setattr(ring, name, getattr(ring, name))
+
+        assert QuadraticRing(ring.D, ring.den) is ring
+
     def test_same_instance_default_den(self):
         """QuadraticRing(D) should be a singleton per (D, default_den)"""
         q1 = QuadraticRing(-1)

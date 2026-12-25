@@ -6,7 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from itertools import count
 from math import isqrt, prod
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Final
 
 from sympy import factorint, isprime
 from sympy.solvers.diophantine.diophantine import diop_DN
@@ -368,8 +368,11 @@ class QuadraticRing:
     _XGCD_FROM_IDEAL: ClassVar[bool] = False
     _CACHE: ClassVar[dict[tuple[int, int], QuadraticRing]] = {}
 
-    D: int
-    den: int
+    # The hash comes from these, and every QuadraticRing(D, den) is the same cached ring, so they can't change after
+    #   __init__ (read-only compiled, as on QuadInt). __init__ runs again on each call that returns the cached ring, but
+    #   assigns the same values.
+    D: Final[int]
+    den: Final[int]
     DEFAULT_KLASS: type[QuadInt]
 
     def __new__(cls, D: int, den: int | None = None):
