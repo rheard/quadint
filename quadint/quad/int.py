@@ -588,25 +588,13 @@ class QuadInt:
 
     def content(self) -> int:
         """Largest positive integer n such that x = n*y for some y in this ring."""
-        if not self:
-            return 0
-
-        g = gcd(abs(self.a), abs(self.b))
-        if g <= 1:
-            return 1
-
+        # n divides x exactly when it divides both of x's coordinates in the integral basis 1, w (the ones ideals use,
+        #   see _coords in ideal.py). With den == 1 those are a and b, and with den == 2 they are (a - b)/2 and b,
+        #   since w = (1 + sqrt(D))/2 there. gcd(0, 0) == 0 covers x == 0.
         if self.ring.den == 1:
-            return g
+            return gcd(self.a, self.b)
 
-        # den == 2 rings require same parity for stored numerators.
-        # If the maximal gcd quotient has mismatched parity, reducing by one factor of 2
-        # is the unique maximal fix.
-        qa = self.a // g
-        qb = self.b // g
-        if (qa ^ qb) & 1:
-            return g // 2
-
-        return g
+        return gcd((self.a - self.b) // 2, self.b)
 
     def __index__(self) -> int:
         """Return an integer if this element is a plain integer (b == 0), else raise TypeError."""
