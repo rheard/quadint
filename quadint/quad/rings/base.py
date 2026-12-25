@@ -6,6 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from itertools import count
 from math import isqrt, prod
+from threading import RLock
 from typing import TYPE_CHECKING, ClassVar, Final
 
 from sympy import factorint, isprime
@@ -369,6 +370,14 @@ class QuadraticRing:
     # Have xgcd skip Euclid, and take the gcd from a generator of the ideal (a, b). Only worth it where Euclid is slow.
     _XGCD_FROM_IDEAL: ClassVar[bool] = False
     _CACHE: ClassVar[dict[tuple[int, int], QuadraticRing]] = {}
+    # The first QuadraticRing(D, den) for a key decides its class, which can take a while: HarperRing.accept_override
+    #   builds a candidate ring and checks its class group. That runs under this lock, after a second look at _CACHE,
+    #   so a concurrent first call waits for the ring instead of making one of its own. It is reentrant, since the
+    #   checks make rings too.
+    _LOCK: ClassVar[RLock] = RLock()
+    # The candidate built for each key being decided (None until a check builds one), kept out of _CACHE so that no
+    #   caller gets one that is then turned down. Only the thread holding _LOCK uses it.
+    _DECIDING: ClassVar[dict[tuple[int, int], QuadraticRing | None]] = {}
 
     # The hash comes from these, and every QuadraticRing(D, den) is the same cached ring, so they can't change after
     #   __init__ (read-only compiled, as on QuadInt). __init__ runs again on each call that returns the cached ring, but
@@ -388,21 +397,41 @@ class QuadraticRing:
         if inst is not None:
             return inst
 
-        new_inst: QuadraticRing
-        if cls is not QuadraticRing:
-            new_inst = super().__new__(cls)
-        else:
-            # choose subclass
-            for subcls in cls._subclasses():
-                if subcls.accept_override(D0, den0, default_den):
-                    new_inst = subcls(D0, den0)
-                    break
-            else:
-                new_inst = super().__new__(cls)
+        with QuadraticRing._LOCK:
+            inst = QuadraticRing._CACHE.get(key)  # made by another thread while this one waited
+            if inst is not None:
+                return inst
 
-        new_inst.DEFAULT_KLASS = QuadInt
-        QuadraticRing._CACHE[key] = new_inst
-        return new_inst
+            if key in QuadraticRing._DECIDING:
+                # A check (like HarperRing.accept_override) building a candidate gets the one of this class it built
+                #   already, if any, so that a candidate the check accepts becomes the ring, with what it worked out
+                candidate = QuadraticRing._DECIDING[key]
+                if candidate is None or type(candidate) is not cls:
+                    candidate = super().__new__(cls)
+                    candidate.DEFAULT_KLASS = QuadInt
+                    QuadraticRing._DECIDING[key] = candidate
+
+                return candidate
+
+            new_inst: QuadraticRing
+            if cls is not QuadraticRing:
+                new_inst = super().__new__(cls)
+            else:
+                # choose subclass
+                QuadraticRing._DECIDING[key] = None
+                try:
+                    for subcls in cls._subclasses():
+                        if subcls.accept_override(D0, den0, default_den):
+                            new_inst = subcls(D0, den0)  # the candidate its check built, if it built one
+                            break
+                    else:
+                        new_inst = super().__new__(cls)
+                finally:
+                    del QuadraticRing._DECIDING[key]
+
+            new_inst.DEFAULT_KLASS = QuadInt
+            QuadraticRing._CACHE[key] = new_inst
+            return new_inst
 
     def __init__(self, D: int, den: int | None = None) -> None:
         """Initialize the ring settings"""

@@ -186,6 +186,8 @@ class HarperRing(RealNormEuclidRing):
             )
             return False
 
+        # A candidate, which QuadraticRing.__new__ keeps out of its cache while the ring's class is being decided, and
+        #   publishes if this returns True
         temp_ring: QuadraticRing = cls(D, den)
         disc = temp_ring.discriminant()
 

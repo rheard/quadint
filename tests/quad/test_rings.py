@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import random
+import sys
+import threading
 import warnings
 
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
@@ -9,6 +11,7 @@ from fractions import Fraction
 from itertools import islice
 from math import floor, gcd, isqrt, prod
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -23,6 +26,9 @@ from quadint.quad.rings.base import _round_div  # ruff: ignore[import-private-na
 from quadint.quad.rings.harper import _POST_HARDCODED, _replace_prime_factor  # ruff: ignore[import-private-name]
 from quadint.quad.rings.norm_euclid import _hyperbola_branch_centers  # ruff: ignore[import-private-name]
 from tests.quad.test_int import QuadIntTests
+
+if TYPE_CHECKING:
+    from types import FrameType
 
 ZN19 = QuadraticRing(-19)
 ZN17 = QuadraticRing(-17)
@@ -251,6 +257,77 @@ class TestQuadraticRing(RingTests):
         a = non_default_ZI(2, 4)
         assert not isinstance(a, complexint)
         assert not isinstance(non_default_ZI.one, complexint)
+
+
+def _from_sympy(frame: FrameType) -> bool:
+    """Is this frame a sympy function? The ring checks call some, which lets a profile function see inside them."""
+    return frame.f_globals.get("__name__", "").startswith("sympy")
+
+
+class TestFirstConstruction:
+    """
+    Tests for the first QuadraticRing(D) of a key, which decides the ring's class.
+
+    Each needs a ring no other test makes: 1000030 = 2 * 5 * 100003 and 1000070 = 2 * 5 * 97 * 1031 are squarefree with
+        class numbers 2 and 4, so HarperRing builds a candidate for each and turns it down.
+    """
+
+    def test_candidate_is_not_published(self):
+        """No caller should get HarperRing's candidate while it checks the candidate's class group."""
+        D = 1_000_030
+        assert (D, 1) not in QuadraticRing._CACHE, f"another test made QuadraticRing({D}) first"
+        seen = []
+
+        def profile(frame: FrameType, event: str, _arg: object) -> None:
+            if event == "call" and _from_sympy(frame):
+                seen.append(QuadraticRing._CACHE.get((D, 1)))
+
+        previous = sys.getprofile()
+        sys.setprofile(profile)
+        try:
+            ring = QuadraticRing(D)
+        finally:
+            sys.setprofile(previous)
+
+        assert type(ring) is QuadraticRing
+        assert seen  # the checks ran while profile watched
+        assert all(cached is None for cached in seen)
+
+    def test_concurrent_first_calls_get_one_ring(self):
+        """A call made while another is still deciding the ring's class should get that ring, and not make another."""
+        D = 1_000_070
+        assert (D, 1) not in QuadraticRing._CACHE, f"another test made QuadraticRing({D}) first"
+        holding, release = threading.Event(), threading.Event()
+        rings: dict[str, QuadraticRing] = {}
+
+        def hold_at_sympy(frame: FrameType, event: str, _arg: object) -> None:
+            # The first sympy call comes while the ring's class is being decided
+            if event == "call" and not holding.is_set() and _from_sympy(frame):
+                holding.set()
+                release.wait(10)
+
+        def first() -> None:
+            sys.setprofile(hold_at_sympy)  # only for this thread
+            try:
+                rings["first"] = QuadraticRing(D)
+            finally:
+                sys.setprofile(None)
+
+        def second() -> None:
+            rings["second"] = QuadraticRing(D)
+
+        first_thread, second_thread = threading.Thread(target=first), threading.Thread(target=second)
+        first_thread.start()
+        try:
+            assert holding.wait(10)
+            second_thread.start()
+            second_thread.join(0.5)  # unsynchronized, the second call makes a ring of its own in this time
+        finally:
+            release.set()
+
+        first_thread.join(10)
+        second_thread.join(10)
+        assert rings["first"] is rings["second"] is QuadraticRing(D)
 
 
 class TestRingCapabilities:
