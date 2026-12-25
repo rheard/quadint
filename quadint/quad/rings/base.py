@@ -523,6 +523,20 @@ class QuadraticRing:
         cls = self.DEFAULT_KLASS
         return cls(a * self.den, b, self)
 
+    def _check_ring(self, x: QuadInt, y: QuadInt | None = None) -> None:
+        """
+        Raise TypeError unless x (and y) are elements of this ring.
+
+        The element methods check this before they call a ring's, but the ring's methods are public too, and use their
+            own D and den on whatever numerators they get, so elements of another ring would give wrong answers, or
+            none at all (Euclid in gcd need never end).
+
+        Raises:
+            TypeError: If either is an element of another ring.
+        """
+        if x.ring is not self or (y is not None and y.ring is not self):
+            raise TypeError("Cannot mix QuadInt from different rings")
+
     def from_ab(self, a: int, b: int) -> QuadInt:
         """Create an integer keeping in mind the denominator"""
         da = int(a) * self.den
@@ -922,6 +936,7 @@ class QuadraticRing:
 
     def divmod(self, x: QuadInt, y: QuadInt) -> tuple[QuadInt, QuadInt]:
         """An override for defining division algorithms in subclasses for different D values"""
+        self._check_ring(x, y)
         raise NotImplementedError(f"{self!r} has no Euclidean division")
 
     def exact_div(self, x: QuadInt, y: QuadInt) -> QuadInt | None:
@@ -938,6 +953,7 @@ class QuadraticRing:
             ZeroDivisionError: If y is 0.
             NotImplementedError: If y is some other element of norm 0 (a zero divisor, like 2 - sqrt(4) when D == 4).
         """
+        self._check_ring(x, y)
         if not y:
             raise ZeroDivisionError("division by zero")
 
@@ -973,6 +989,7 @@ class QuadraticRing:
 
     def divides(self, x: QuadInt, y: QuadInt) -> bool:
         """Return True iff y | x in this ring, i.e. x is a multiple of y (the argument order of exact_div(x, y))."""
+        self._check_ring(x, y)
         if not y:
             return not x  # 0 is only a divisor of 0
 
@@ -1065,6 +1082,7 @@ class QuadraticRing:
             ArithmeticError: If (a, b) turned out not to be principal after all, which would mean this ring is not
                 really a PID.
         """
+        self._check_ring(a, b)
         if not self._is_pid():
             raise NotImplementedError("xgcd needs a principal ideal domain, a maximal order with class number one")
 
@@ -1138,6 +1156,7 @@ class QuadraticRing:
             ArithmeticError: If (a, b) turned out not to be principal after all, which would mean this ring is not
                 really a PID.
         """
+        self._check_ring(a, b)
         if not self._is_pid():
             raise NotImplementedError("gcd needs a principal ideal domain, a maximal order with class number one")
 
@@ -1193,6 +1212,7 @@ class QuadraticRing:
             ZeroDivisionError: if m == 0.
             ValueError: if a is not invertible modulo m (i.e. gcd(a, m) is not a unit).
         """
+        self._check_ring(a, m)
         if not m:
             raise ZeroDivisionError("modulus cannot be 0")
 
@@ -1226,6 +1246,7 @@ class QuadraticRing:
             ValueError: If x is zero.
             ArithmeticError: If a prime ideal turned out not to be principal, so this ring is not really a PID.
         """
+        self._check_ring(x)
         if not self._is_pid():
             raise NotImplementedError("factoring needs a principal ideal domain, a maximal order with class number one")
 

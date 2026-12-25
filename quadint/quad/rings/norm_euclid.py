@@ -99,6 +99,7 @@ class RealNormEuclidRing(QuadraticRing):
             ZeroDivisionError: If the magnitude of the divisor is 0.
             ArithmeticError: In the event of a parity mismatch.
         """
+        self._check_ring(x, y)
         y_norm = abs(y)  # signed norm (may be negative for D>0)
         abs_y_norm = abs(y_norm)
         if abs_y_norm == 0:

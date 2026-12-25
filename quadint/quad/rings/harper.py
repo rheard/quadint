@@ -396,6 +396,7 @@ class HarperRing(RealNormEuclidRing):
             NotImplementedError: If no quotient reduces phi. That can happen, since phi is not a Euclidean function
                 for every pair (see the class docstring).
         """  # ruff: ignore[extraneous-docstring-exception] (raised by the shared hyperbola-branch search)
+        self._check_ring(x, y)
         y_norm = abs(y)  # signed norm (may be negative for D>0)
         abs_y_norm = abs(y_norm)
         if abs_y_norm == 0:

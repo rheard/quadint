@@ -19,7 +19,7 @@ from sympy import isprime
 
 import quadint
 
-from quadint import Ideal, QuadInt, complexint, eisensteinint
+from quadint import Ideal, QuadInt, complexint, dualint, eisensteinint
 from quadint.quad import Factorization, QuadraticRing
 from quadint.quad.rings import HarperRing, RealNormEuclidRing
 from quadint.quad.rings.base import _round_div  # ruff: ignore[import-private-name]
@@ -474,6 +474,48 @@ class TestIdentityChecksWithQuadInt(RingTests):
 
         with pytest.raises(TypeError):
             _ = a + b
+
+    def test_ring_method_rejects_another_rings_elements(self):
+        """Called directly, a ring's method checks its elements, as an element's method does before calling it."""
+        x = dualint(1, 1)
+        assert x.exact_div(x) == 1
+        with pytest.raises(TypeError, match="different rings"):
+            _ = QuadraticRing(-1).exact_div(x, x)  # Z[i]'s D on dual numerators gave 2
+
+    @pytest.mark.parametrize(
+        "ring",
+        [
+            QuadraticRing(-1),  # norm-Euclidean
+            QuadraticRing(-19),  # a PID without division
+            QuadraticRing(14),  # Harper
+            QuadraticRing(69),  # Clark
+            QuadraticRing(-5),  # no PID
+            QuadraticRing(0),  # dual
+            QuadraticRing(1, 1),  # split
+            QuadraticRing(1),
+            QuadraticRing(-3, 1),  # not maximal
+        ],
+        ids=repr,
+    )
+    def test_ring_methods_check_both_elements(self, ring: QuadraticRing):
+        """Every ring method that takes elements raises TypeError for another ring's, before anything can go wrong."""
+        other = QuadraticRing(-2)
+        x, y = other(6, 2), other(2, 0)
+        calls = [
+            lambda: ring.divmod(x, y),
+            lambda: ring.exact_div(x, y),
+            lambda: ring.divides(x, y),
+            lambda: ring.gcd(x, y),
+            lambda: ring.xgcd(x, y),
+            lambda: ring.inv_mod(x, y),
+            lambda: ring.factor(x),
+            lambda: ring.factor_detail(x),
+            lambda: ring.exact_div(ring.one, y),
+            lambda: ring.gcd(x, ring.one),
+        ]
+        for call in calls:
+            with pytest.raises(TypeError, match="different rings"):
+                call()
 
 
 def _rand_elem(rng: random.Random, Q: QuadraticRing, bound: int) -> QuadInt:

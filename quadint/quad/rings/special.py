@@ -36,6 +36,7 @@ class DualRing(QuadraticRing):
 
     def divmod(self, x: QuadInt, y: QuadInt) -> tuple[QuadInt, QuadInt]:
         """Division with D=0"""
+        self._check_ring(x, y)
         # In dual numbers, (c + dε) is invertible iff c != 0.
         n = y.a
         num = x
@@ -81,6 +82,7 @@ class DualRing(QuadraticRing):
         Returns:
             QuadInt | None: A quotient q with x == q*y, or None if there is none.
         """
+        self._check_ring(x, y)
         if y.a or not y.b:
             return super().exact_div(x, y)  # which also raises ZeroDivisionError for y == 0
 
@@ -108,6 +110,7 @@ class SplitRing(QuadraticRing):
 
     def divmod(self, x: QuadInt, y: QuadInt) -> tuple[QuadInt, QuadInt]:
         """Division with D=1"""
+        self._check_ring(x, y)
         u1, v1 = _split_uv(x)
         u2, v2 = _split_uv(y)
 
@@ -167,6 +170,7 @@ class SplitRing(QuadraticRing):
         Raises:
             ZeroDivisionError: If y is 0.
         """
+        self._check_ring(x, y)
         u1, v1 = _split_uv(x)
         u2, v2 = _split_uv(y)
 
@@ -245,6 +249,7 @@ class SplitRing(QuadraticRing):
         Raises:
             ValueError: If den=1 and a and b have no greatest common divisor.
         """
+        self._check_ring(a, b)
         u1, v1 = _split_uv(a)
         u2, v2 = _split_uv(b)
 
@@ -260,6 +265,7 @@ class SplitRing(QuadraticRing):
 
     def xgcd(self, a: QuadInt, b: QuadInt) -> tuple[QuadInt, QuadInt, QuadInt]:
         """Extended GCD in split coordinates (den=2 only; den=1 ring is not a PID)."""
+        self._check_ring(a, b)
         if self.den == 1:
             raise NotImplementedError(
                 "xgcd not supported for D=1 den=1 (ring has zero divisors and is not a PID); use gcd() instead",
