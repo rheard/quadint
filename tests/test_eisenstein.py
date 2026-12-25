@@ -281,6 +281,37 @@ class TestDiv(EisensteinIntTests):
         self.assert_eisenstein_equal((self.a_int.real, self.a_int.omega), res_int)
 
 
+class TestXgcd:
+    """Tests that xgcd and inv_mod give eisensteinints, though the Eisenstein ring's own elements are plain QuadInts"""
+
+    def test_inv_mod_keeps_basis(self):
+        """x.inv_mod(m) is pow(x, -1, m), in the same ω basis, rather than a QuadInt with sqrt(-3) numerators."""
+        x = eisenstein(1, 1)
+        inverse = x.inv_mod(3)
+
+        assert isinstance(inverse, eisenstein)
+        assert inverse == pow(x, -1, 3)
+        assert inverse.basis == pow(x, -1, 3).basis == (0, -1)
+        assert inverse.omega == -1
+        assert (x * inverse) % 3 == 1
+
+    @pytest.mark.parametrize(
+        ("x", "y"),
+        [
+            (eisenstein(1, 1), eisenstein(5, 2)),
+            (eisenstein(12, -4), eisenstein(6, 3)),
+            (eisenstein(7, 3), eisenstein(0)),
+            (eisenstein(0), eisenstein(4, -2)),
+        ],
+    )
+    def test_xgcd_keeps_type(self, x: eisenstein, y: eisenstein):
+        """All three of xgcd's results are eisensteinints, with a zero too, and still satisfy s*x + t*y == g."""
+        g, s, t = x.xgcd(y)
+
+        assert all(isinstance(result, eisenstein) for result in (g, s, t))
+        assert s * x + t * y == g
+
+
 class TestConjugate(EisensteinIntTests):
     """Tests for conjugate"""
 

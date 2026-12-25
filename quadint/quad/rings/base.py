@@ -1086,17 +1086,21 @@ class QuadraticRing:
         if not self._is_pid():
             raise NotImplementedError("xgcd needs a principal ideal domain, a maximal order with class number one")
 
+        # The coefficients start from a's own one and zero, rather than the ring's, so that they keep a's type, like
+        #   arithmetic does: an eisensteinint's are eisensteinints, where the ring's own elements are plain QuadInts
+        one, zero = a.one, a.zero
+
         # region Handle trivial cases
         if not a:
-            return self._canonicalize_bezout_result(b, self.zero, self.one)
+            return self._canonicalize_bezout_result(b, zero, one)
 
         if not b:
-            return self._canonicalize_bezout_result(a, self.one, self.zero)
+            return self._canonicalize_bezout_result(a, one, zero)
         # endregion
 
         r0, r1 = a, b
-        s0, s1 = self.one, self.zero
-        t0, t1 = self.zero, self.one
+        s0, s1 = one, zero
+        t0, t1 = zero, one
 
         if self.supports_division() and not self._XGCD_FROM_IDEAL:
             # A quotient search can come up empty in real rings, where the norm is indefinite and a good quotient
@@ -1122,8 +1126,8 @@ class QuadraticRing:
             if g is None or bezout is None:
                 raise ArithmeticError(f"({r0}, {r1}) is not a principal ideal, so this ring is not a PID")
 
-            u, v = bezout
-            s, t = self._shrink_bezout(a, b, g, u * s0 + v * s1, u * t0 + v * t1)
+            u, v = bezout  # the ring's own elements, so these go on the right, as a product takes its left side's type
+            s, t = self._shrink_bezout(a, b, g, s0 * u + s1 * v, t0 * u + t1 * v)
             return self._canonicalize_bezout_result(g, s, t)
 
         # r0 is a gcd up to a unit. Normalize it for stable output, and adjust (s,t).
