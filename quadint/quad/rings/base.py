@@ -425,7 +425,7 @@ class QuadraticRing:
         return cls(int(a), int(b), self)
 
     def __contains__(self, x: object) -> bool:
-        """Return True iff x is a QuadInt element of this ring (by parameters), or a number equal to one."""
+        """Return True iff x is a QuadInt element of this ring (by parameters), or equal to one (see QuadInt.__eq__)."""
         if isinstance(x, int):
             return True
 
@@ -441,7 +441,7 @@ class QuadraticRing:
             return False
 
         other = x.ring
-        return (other.D == self.D) and (other.den == self.den)
+        return (other.D == self.D and other.den == self.den) or x.b == 0  # another ring's integers equal this one's
 
     def __eq__(self, other: object) -> bool:
         # Type is checked here (and in hash) because it can cause problems with cached methods during setup

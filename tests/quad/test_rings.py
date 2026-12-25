@@ -123,6 +123,17 @@ class TestQuadraticRing(RingTests):
         """A Python number should be in a ring exactly when some element of the ring equals it."""
         assert (x in ring) is expected
 
+    @pytest.mark.parametrize("ring", [ZI, ZE, QuadraticRing(-3, 1), Z2, Z5, Z1, QuadraticRing(0)], ids=repr)
+    def test_contains_other_rings_integers(self, ring: QuadraticRing):
+        """Another ring's integers are in every ring, as they equal its integers, but its other elements are not."""
+        for n in (0, 1, -3, 2**70):
+            for x in (complexint(n), eisensteinint(n), Z5.from_obj(n), QuadraticRing(1, 1).from_obj(n)):
+                assert x in ring
+
+        assert complexint(1, 1) not in ZE
+        assert eisensteinint(0, 1) not in ZI
+        assert QuadraticRing(-3, 1)(0, 1) not in ZE  # sqrt(-3), like the elements of another ring it equals none of
+
     def test_same_instance_default_den(self):
         """QuadraticRing(D) should be a singleton per (D, default_den)"""
         q1 = QuadraticRing(-1)

@@ -148,10 +148,17 @@ class TestMembership:
         assert object() not in ideal
 
     def test_wrong_ring(self):
-        """Elements from another ring should not be treated as members."""
+        """Elements from another ring are only members when they are integers that are, like the ints they equal."""
         ideal = ZN5.ideal(3, ZN5(1, 1))
 
         assert ZI(1, 1) not in ideal
+        assert ZI(3, 0) in ideal
+        assert ZI(6, 0) in ideal
+        assert ZI(1, 0) not in ideal
+        assert QuadraticRing(-7)(6, 0) in ideal  # 3, from a den=2 ring
+        assert QuadraticRing(-7)(2, 0) not in ideal
+        assert ZI(0, 0) in ZN5.ideal(0)
+        assert ZI(3, 0) not in ZN5.ideal(0)
 
     def test_den_two(self):
         """Membership should work in the integral basis when den is 2."""

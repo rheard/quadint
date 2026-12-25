@@ -525,12 +525,17 @@ class Ideal:
         return NotImplemented
 
     def __contains__(self, x: object) -> bool:
+        if isinstance(x, QuadInt):
+            if x.ring is not self.ring:
+                if x.b:
+                    return False  # of another ring's elements, only its integers equal this one's (see QuadInt.__eq__)
+
+                x = x.a // x.ring.den
         # A Python number only counts if it equals a ring element (QuadraticRing.__contains__), instead of being
         #   truncated the way arithmetic truncates it: 2.5 is not in (2), and 1.5 is in no ideal at all
-        if not isinstance(x, (QuadInt, int, float, complex)) or x not in self.ring:
+        elif not isinstance(x, (int, float, complex)) or x not in self.ring:
             return False
-
-        if isinstance(x, complex) and not x.imag:
+        elif isinstance(x, complex) and not x.imag:
             x = x.real  # from_obj only takes complex numbers in the Gaussian integers, but 3+0j is plain 3 in any ring
 
         element = _coerce(self.ring, x)
