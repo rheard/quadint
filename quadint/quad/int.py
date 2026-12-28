@@ -402,27 +402,41 @@ class QuadInt:
         else:
             base = ring._residue(self, mod) if mod is not None else self
 
-        # exponentiation by squaring
+        # exponentiation by squaring, from the exponent's lowest set bit, so that no power multiplies by one
         if mod is None:
-            result = self.one
+            if e < 2:
+                return self.one if e == 0 else +base  # +base, so that x**1 is a new element, like every other power
+
+            while not e & 1:
+                base *= base
+                e >>= 1
+
+            result = base
+            e >>= 1
             while e:
+                base *= base
                 if e & 1:
                     result *= base
 
                 e >>= 1
-                if e:
-                    base *= base
 
             return result
 
-        result = ring._residue(self.one, mod)
+        if e < 2:
+            return ring._residue(self.one, mod) if e == 0 else base
+
+        while not e & 1:
+            base = ring._residue(base * base, mod)
+            e >>= 1
+
+        result = base
+        e >>= 1
         while e:
+            base = ring._residue(base * base, mod)
             if e & 1:
                 result = ring._residue(result * base, mod)
 
             e >>= 1
-            if e:
-                base = ring._residue(base * base, mod)
 
         return result
 

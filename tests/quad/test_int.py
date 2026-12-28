@@ -632,6 +632,44 @@ class TestPow:
             with pytest.raises(TypeError):
                 operator.ipow(x, exp)
 
+    @pytest.mark.parametrize(
+        "x",
+        [ZI(3, -2), eisensteinint(3, -1), Z2(3, 1), Z5(3, 1), dualint(3, -2), splitint(3, -2)],
+        ids=repr,
+    )
+    def test_powers_are_repeated_products(self, x: QuadInt):
+        """x**e is the product of e copies of x, and of x's type, for every e to 130 and some larger ones."""
+        power = x.one
+        for e in range(1025):
+            if e <= 130 or e in (255, 256, 1000, 1023, 1024):
+                result = x**e
+                assert result == power, f"e={e}"
+                assert type(result) is type(x)
+
+            power *= x
+
+    @pytest.mark.parametrize(
+        ("x", "m"),
+        [(ZI(3, -2), ZI(4, 1)), (ZE(5, 3), ZE(4, 2)), (Z2(3, 1), Z2(5, 2)), (Z5(3, 1), Z5(9, 1))],
+        ids=repr,
+    )
+    def test_modular_powers_are_remainders(self, x: QuadInt, m: QuadInt):
+        """pow(x, e, m) reduces as it goes, but is still the remainder of x**e, for every e to 130."""
+        for e in range(131):
+            assert pow(x, e, m) == (x**e) % m, f"e={e}"
+
+    def test_first_power_is_a_new_element(self):
+        """x**1 is a new element equal to x, as other powers are new elements, and a unit's x**-1 is its inverse."""
+        for x in (ZI(3, -2), eisensteinint(3, -1), Z5(3, 1), dualint(3, -2), splitint(3, -2)):
+            power = x**1
+            assert power == x
+            assert power is not x
+            assert type(power) is type(x)
+
+        unit = Z2.fundamental_unit()
+        assert unit**-1 == ~unit
+        assert unit**-5 * unit**5 == 1
+
 
 class TestUnits:
     """Tests for the units"""
