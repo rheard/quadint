@@ -832,12 +832,11 @@ class QuadraticRing:
             QuadInt: The fundamental unit.
 
         Raises:
+            NotImplementedError: If D is not a positive nonsquare, so this is not a real quadratic order.
             ArithmeticError: If a converging continued fraction is impossible to find.
         """
         D = self.D
-        sqrt_d = isqrt(D)
-
-        if D <= 0 or sqrt_d * sqrt_d == D:
+        if D <= 0 or (sqrt_d := isqrt(D)) ** 2 == D:
             raise NotImplementedError("fundamental units require a nonsquare real quadratic order")
 
         if self.den == 1:

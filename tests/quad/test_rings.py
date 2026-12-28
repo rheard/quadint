@@ -1429,6 +1429,12 @@ class TestFundamentalUnit:
 
         assert ring.fundamental_unit() is ring.fundamental_unit()
 
+    @pytest.mark.parametrize("D", [-1, -3, 0, 1], ids=str)
+    def test_needs_a_real_quadratic_order(self, D: int):
+        """Imaginary, dual and split rings have no fundamental unit, and all say so with this method's own error."""
+        with pytest.raises(NotImplementedError, match="nonsquare real quadratic order"):
+            QuadraticRing(D).fundamental_unit()
+
 
 class TestHarperAcceptOverride(RingTests):
     """Tests for HarperRing selection logic and hardcoded coverage."""
