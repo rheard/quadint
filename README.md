@@ -400,7 +400,7 @@ print(decompose_number(91, no_trivial_solutions=False))
 ### Ideals (`Ideal`)
 
 * `I.norm`, `x in I`, `I + J` (their gcd, in a maximal order), `I * J`, `I**k`, `I // J` (exact quotient), `I.divides(J)` (whether `J == I * K` for some ideal `K`, which in a maximal order just means `J` is inside `I`), `I.conjugate()`
-* `I.is_prime`, `I.factor()` (prime ideals, with repeats), `I.is_principal`, `I.principal_generator()`
+* `I.is_prime`, `I.factor()` (prime ideals, with repeats; in a non-maximal order, an ideal that shares a prime with the conductor can have none, like `(2)` in `QuadraticRing(-3, den=1)`, and raises `ArithmeticError`), `I.is_principal`, `I.principal_generator()`
 
 
 ### `quadint.sums`

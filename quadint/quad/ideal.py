@@ -376,7 +376,19 @@ class Ideal:
         return Ideal(self.ring, _hnf=(a, b + c * (self.ring.den - 1), -c))
 
     def factor(self) -> tuple[Ideal, ...]:
-        """Return the prime-ideal factorization as a tuple with repeated factors."""
+        """
+        Return the prime-ideal factorization as a tuple with repeated factors.
+
+        In a maximal order every nonzero ideal has one, and only one. In another order, an ideal that shares a prime
+            with the conductor can have none, like (2) in Z[sqrt(-3)], while P*P still factors for the prime P over 2.
+
+        Returns:
+            tuple[Ideal, ...]: The prime ideals, with repeats, whose product is this ideal.
+
+        Raises:
+            ValueError: If this is the zero ideal.
+            ArithmeticError: If no factorization into prime ideals turns up, as for (2) in Z[sqrt(-3)].
+        """
         if self.norm == 0:
             raise ValueError("The zero ideal does not have a prime-ideal factorization")
 
@@ -387,7 +399,10 @@ class Ideal:
         for p, exponent in factorint(self.norm).items():
             prime_ideals = self.ring.prime_ideals_over(p)
 
-            if len(prime_ideals) == 1:
+            # A prime over a p that doesn't divide the conductor (which divides 2*D) is invertible, as is every prime of
+            #   a maximal order, and then norms multiply, so the exponent of p tells how often a lone prime divides
+            invertible = gcd(p, 2 * self.ring.D) == 1 or self.ring._is_maximal()
+            if len(prime_ideals) == 1 and invertible:
                 prime_ideal = prime_ideals[0]
                 prime_norm_exp = 2 if prime_ideal.norm == p * p else 1
                 if exponent % prime_norm_exp:
@@ -395,14 +410,16 @@ class Ideal:
                 out.extend([prime_ideal] * (exponent // prime_norm_exp))
                 continue
 
-            # Only one prime lies over a p that divides the conductor, so with two, p doesn't, and they are invertible.
-            #   So holding self is dividing it here (see divides), even in a non-maximal order.
+            # Otherwise this counts the powers that divide self. Only one prime lies over a p that divides the
+            #   conductor, so with two, p doesn't, they are invertible, and holding self is dividing it (see divides).
+            #   A lone prime over a p that does need not be invertible: in Z[sqrt(-3)], P*P == 2*P has norm 8, not 4,
+            #   for the prime P over 2. So its powers are tested with divides, as they can hold self and not divide it.
             for prime_ideal in prime_ideals:
                 power = self.ring.unit_ideal()
                 multiplicity = 0
                 for _ in range(exponent):
                     power *= prime_ideal
-                    if power._contains_ideal(self):
+                    if power._contains_ideal(self) if len(prime_ideals) > 1 else power.divides(self):
                         multiplicity += 1
                     else:
                         break

@@ -21,6 +21,19 @@ ZI = QuadraticRing(-1)
 Z2 = QuadraticRing(2)
 
 
+def _small_ideals(ring: QuadraticRing, bound: int) -> list[Ideal]:
+    """Every nonzero ideal of norm up to bound: the HNFs (a, b, c) whose lattice is the ideal it generates."""
+    ideals = []
+    for a in range(1, bound + 1):
+        for c in range(1, bound // a + 1):
+            for b in range(a):
+                ideal = ring.ideal(_from_coords(ring, a, 0), _from_coords(ring, b, c))
+                if ideal.hnf == (a, b, c):
+                    ideals.append(ideal)
+
+    return ideals
+
+
 class TestConstruct:
     """Tests for constructing and normalizing ideals."""
 
@@ -637,14 +650,7 @@ class TestOperations:
     def test_divides_matches_brute_force(self, D: int, den: int):
         """I divides J exactly when J == I * K for an ideal K, which has N(K) <= N(J) as J is inside it."""
         ring = QuadraticRing(D, den)
-        # Every ideal of norm up to 16, from the HNFs (a, b, c) whose lattice the ideal it generates gives back
-        ideals = [ring.zero_ideal()]
-        for a in range(1, 17):
-            for c in range(1, 16 // a + 1):
-                for b in range(a):
-                    ideal = ring.ideal(_from_coords(ring, a, 0), _from_coords(ring, b, c))
-                    if ideal.hnf == (a, b, c):
-                        ideals.append(ideal)
+        ideals = [ring.zero_ideal(), *_small_ideals(ring, 16)]
 
         for left in ideals:
             multiples = {left * right for right in ideals}
@@ -667,6 +673,42 @@ class TestOperations:
 
         with pytest.raises(ValueError, match="zero ideal"):
             ZN5.zero_ideal().factor()
+
+    @pytest.mark.parametrize("d", [-3, -4, 5])
+    def test_factor_at_a_conductor_prime(self, d: int):
+        """The prime P over 2 in Z[sqrt(d)] is not invertible, so P*P has norm 8, not 4, but still factors as (P, P)."""
+        ring = QuadraticRing(d, den=1)
+        (prime,) = ring.prime_ideals_over(2)
+        square = prime * prime
+
+        assert square.norm == 8
+        assert square.factor() == (prime, prime)
+        with pytest.raises(ArithmeticError):
+            ring.ideal(2).factor()  # no product of prime ideals gives (2)
+
+    @pytest.mark.parametrize(("D", "den"), [(-3, 1), (5, 1), (-12, 1), (1, 1), (-7, 2)], ids=str)
+    def test_factor_matches_brute_force(self, D: int, den: int):
+        """factor() should succeed on exactly the ideals that are products of prime ideals, giving such a product."""
+        ring = QuadraticRing(D, den)
+        ideals = _small_ideals(ring, 24)
+        primes = [ideal for ideal in ideals if ideal.norm > 1 and ideal.is_prime]
+
+        # I * P is inside I, so a product's norm only grows, and this finds every product of norm up to 24
+        products = {ring.unit_ideal()}
+        frontier = [ring.unit_ideal()]
+        while frontier:
+            new = {left * prime for left in frontier for prime in primes} - products
+            frontier = [ideal for ideal in new if ideal.norm <= 24]
+            products.update(frontier)
+
+        for ideal in ideals:
+            if ideal in products:
+                factors = ideal.factor()
+                assert all(factor.is_prime for factor in factors)
+                assert ideal_prod(ring, factors) == ideal
+            else:
+                with pytest.raises(ArithmeticError):
+                    ideal.factor()
 
 
 class TestQuotient:
