@@ -13,7 +13,8 @@ from sympy import factorint, isprime, legendre_symbol, nextprime, primerange
 
 import quadint.sums
 
-from quadint.sums import decompose_number, decompose_prime
+from quadint import QuadraticRing
+from quadint.sums import _canonical_pair, _orbit, decompose_number, decompose_prime  # ruff: ignore[import-private-name]
 
 
 @pytest.mark.skipif(os.getenv("CI", "").lower() not in {"1", "true", "yes"}, reason="Compiled-only test")
@@ -675,6 +676,21 @@ class TestNumberDecomposition:
         assert decompose_number(28, 3) == expected
         assert decompose_number(28, 3, check_count=3) == expected
         assert decompose_number(4, 3, check_count=2, no_trivial_solutions=False) == {(1, 1), (2, 0)}
+
+    def test_eisenstein_orbit_is_every_unit_multiple(self):
+        """For d=3, _orbit's three rotations of z give the solutions of z times each of the six units, and no others."""
+        ring = QuadraticRing(-3)
+        for a in range(-30, 31):
+            for b in range(a % 2 - 30, 31, 2):  # the numerators of (a + b*sqrt(-3))/2 have like parity
+                z = ring(a, b)
+                for no_trivial_solutions in (True, False):
+                    expected = set()
+                    for w in (z * unit for unit in z.units):
+                        pair = _canonical_pair(w.a, w.b, 3, 2, no_trivial_solutions=no_trivial_solutions)
+                        if pair is not None:
+                            expected.add(pair)
+
+                    assert _orbit(z, no_trivial_solutions=no_trivial_solutions) == expected, f"z={z}"
 
     def test_nothing_warns(self):
         """No d can miss solutions anymore, so there is nothing left to warn about."""

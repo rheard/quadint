@@ -53,9 +53,9 @@ def _orbit(z: QuadInt, *, no_trivial_solutions: bool = True) -> set[tuple[int, i
     The input `z` is an element of `QuadraticRing(-d)` whose norm represents a
     candidate value of `x^2 + d*y^2`. Its unit multiples have the same norm, and in the
     Eisenstein case `d == 3` they can give different solutions (or be in Z[sqrt(-3)] when z
-    is not), so there this tries all six. For any other d, the unit multiples of
-    a + b*sqrt(-d) are just +/-(a + b*sqrt(-d)), and for d == 1 also +/-(-b + a*i), which
-    all give the same solution, so z alone is enough.
+    is not), so there this tries one unit of each of the three opposite pairs. For any
+    other d, the unit multiples of a + b*sqrt(-d) are just +/-(a + b*sqrt(-d)), and for
+    d == 1 also +/-(-b + a*i), which all give the same solution, so z alone is enough.
 
     Args:
         z: A quadratic integer whose unit orbit should be converted to solutions.
@@ -68,16 +68,17 @@ def _orbit(z: QuadInt, *, no_trivial_solutions: bool = True) -> set[tuple[int, i
     """
     d = abs(z.ring.D)
     den = z.ring.den
-    out: set[tuple[int, int]] = set()
+    a, b = z.a, z.b
+    if d != 3 or den != 2:
+        sol = _canonical_pair(a, b, d, den, no_trivial_solutions=no_trivial_solutions)
+        return {sol} if sol is not None else set()
 
-    for w in [z * u for u in z.units] if d == 3 else [z]:
-        sol = _canonical_pair(
-            w.a,
-            w.b,
-            d,
-            den,
-            no_trivial_solutions=no_trivial_solutions,
-        )
+    # A unit and its negative give the same coordinates up to sign, which _canonical_pair drops, so 1 and the units
+    #   (1 + sqrt(-3))/2 and (1 - sqrt(-3))/2 cover all six. They take the numerators (a, b) to ((a - 3b)/2, (a + b)/2)
+    #   and ((a + 3b)/2, (b - a)/2), which halve exactly, as a and b have like parity.
+    out: set[tuple[int, int]] = set()
+    for A, B in ((a, b), ((a - 3 * b) // 2, (a + b) // 2), ((a + 3 * b) // 2, (b - a) // 2)):
+        sol = _canonical_pair(A, B, d, den, no_trivial_solutions=no_trivial_solutions)
         if sol is not None:
             out.add(sol)
 
