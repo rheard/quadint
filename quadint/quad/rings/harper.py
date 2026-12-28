@@ -175,7 +175,7 @@ class HarperRing(RealNormEuclidRing):
         if D in NORM_EUCLID_D:
             return False
 
-        if (D, den) in cls._HARDCODED:
+        if (D, den) in cls._HARDCODED or (D, den) in _POST_HARDCODED:
             return True
 
         if not _is_squarefree(D):
@@ -186,9 +186,8 @@ class HarperRing(RealNormEuclidRing):
             )
             return False
 
-        # A candidate, which QuadraticRing.__new__ keeps out of its cache while the ring's class is being decided, and
-        #   publishes if this returns True
-        temp_ring: QuadraticRing = cls(D, den)
+        # Not cls(D, den), which only gives the ring that QuadraticRing(D, den) chooses (see _candidate)
+        temp_ring: QuadraticRing = cls._candidate(D, den)
         disc = temp_ring.discriminant()
 
         # Must be a PID (which doesn't take the whole class group, see _is_pid)
@@ -521,5 +520,6 @@ for (D_, den_), ((p1_a_, p1_b_), (p2_a_, p2_b_)) in _POST_HARDCODED.items():
     if (D_, den_) in HarperRing._HARDCODED:
         continue
 
+    # The ring QuadraticRing(D_, den_) chooses, which accept_override takes as a HarperRing for these without a check
     _ring = HarperRing(D_, den_)
     HarperRing._HARDCODED[D_, den_] = (_ring(p1_a_, p1_b_), _ring(p2_a_, p2_b_))

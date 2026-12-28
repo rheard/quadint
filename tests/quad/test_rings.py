@@ -21,7 +21,7 @@ import quadint
 
 from quadint import Ideal, QuadInt, complexint, dualint, eisensteinint
 from quadint.quad import Factorization, QuadraticRing
-from quadint.quad.rings import HarperRing, RealNormEuclidRing
+from quadint.quad.rings import Clark69Ring, HarperRing, RealNormEuclidRing
 from quadint.quad.rings.base import _round_div  # ruff: ignore[import-private-name]
 from quadint.quad.rings.harper import _POST_HARDCODED, _replace_prime_factor  # ruff: ignore[import-private-name]
 from quadint.quad.rings.norm_euclid import _hyperbola_branch_centers  # ruff: ignore[import-private-name]
@@ -268,8 +268,9 @@ class TestFirstConstruction:
     """
     Tests for the first QuadraticRing(D) of a key, which decides the ring's class.
 
-    Each needs a ring no other test makes: 1000030 = 2 * 5 * 100003 and 1000070 = 2 * 5 * 97 * 1031 are squarefree with
-        class numbers 2 and 4, so HarperRing builds a candidate for each and turns it down.
+    Each needs a ring no other test makes: 1000030 = 2 * 5 * 100003, 1000070 = 2 * 5 * 97 * 1031 and
+        1000102 = 2 * 101 * 4951 are squarefree with class numbers 2, 4 and 2, so HarperRing builds a candidate for each
+        and turns it down.
     """
 
     def test_candidate_is_not_published(self):
@@ -328,6 +329,30 @@ class TestFirstConstruction:
         first_thread.join(10)
         second_thread.join(10)
         assert rings["first"] is rings["second"] is QuadraticRing(D)
+
+    def test_check_called_directly_leaves_no_ring(self):
+        """A class check called directly, with no choice going on, checks a candidate that never becomes the ring."""
+        D = 1_000_102
+        assert (D, 1) not in QuadraticRing._CACHE, f"another test made QuadraticRing({D}) first"
+
+        assert not HarperRing.accept_override(D, 1, 1)
+        assert (D, 1) not in QuadraticRing._CACHE
+
+        # Built directly, the subclass doesn't make a ring of its own either: QuadraticRing(D) chooses
+        with pytest.raises(TypeError, match="no HarperRing"):
+            HarperRing(D)
+
+        assert type(QuadraticRing(D)) is QuadraticRing
+        assert not QuadraticRing(D).supports_division()
+
+    def test_subclass_built_directly(self):
+        """A subclass built directly gives the ring QuadraticRing(D) chose, when it is of the subclass, or raises."""
+        assert HarperRing(14) is QuadraticRing(14)
+        assert RealNormEuclidRing(14) is QuadraticRing(14)  # a HarperRing is one too
+
+        for D in (2, 69):  # a norm-Euclidean ring, and Clark's
+            with pytest.raises(TypeError, match="no HarperRing"):
+                HarperRing(D)
 
 
 class TestRingCapabilities:
@@ -639,10 +664,13 @@ class TestDivClark69:
 
     def test_harper_ring_similar(self):
         """While the Harper ring is not required to produce identical results, some are (and logically should be)"""
-        # The only real problem with this is we NEED cypari to compute the admissible pairs in real time.
-        #   They shouldn't be in the hardcoded list because then it may affect the subclass mechanism.
+        # QuadraticRing(69) is Clark's ring, so HarperRing(69) raises TypeError, but a class check's candidate is a
+        #   genuine HarperRing for D=69 (that never becomes the ring for it), which finds its admissible pair itself.
         #   Fwiw, the admissible pair that would be hardcoded is: ((-5-1*sqrt(69))/2, (-5-3*sqrt(69))/2)
-        H69 = HarperRing(69)
+        H69 = HarperRing._candidate(69, 2)
+        assert type(Z69) is Clark69Ring
+        assert type(H69) is HarperRing
+
         a1 = Z69(69 * 2, 420)
         a2 = H69(69 * 2, 420)
 

@@ -387,24 +387,30 @@ class QuadraticRing:
     DEFAULT_KLASS: type[QuadInt]
 
     def __new__(cls, D: int, den: int | None = None):
-        """Handle singleton logic"""
+        """
+        Return the one ring for (D, den), of the class that QuadraticRing(D, den) chooses for it.
+
+        Only QuadraticRing(D, den) chooses the class, by asking each subclass (see accept_override), and puts the ring
+            in the cache. A subclass built directly, like HarperRing(D), gives that same ring when it is of the
+            subclass, so that no ring of another class ever stands for (D, den).
+
+        Raises:
+            TypeError: If a subclass is built directly, and the ring for (D, den) is not of it.
+        """
         D0 = int(D)
         default_den = 2 if (D0 % 4) == 1 else 1
         den0 = default_den if den is None else _check_den(den, D0)
 
         key = (D0, den0)
         inst = QuadraticRing._CACHE.get(key)
-        if inst is not None:
+        if inst is not None and (cls is QuadraticRing or isinstance(inst, cls)):
             return inst
 
         with QuadraticRing._LOCK:
-            inst = QuadraticRing._CACHE.get(key)  # made by another thread while this one waited
-            if inst is not None:
-                return inst
-
             if key in QuadraticRing._DECIDING:
-                # A check (like HarperRing.accept_override) building a candidate gets the one of this class it built
-                #   already, if any, so that a candidate the check accepts becomes the ring, with what it worked out
+                # A check (like HarperRing.accept_override, through _candidate) building a candidate gets the one of
+                #   this class it built already, if any, so that a candidate the check accepts becomes the ring, with
+                #   what it worked out. Only this thread can be deciding a key while it holds the lock.
                 candidate = QuadraticRing._DECIDING[key]
                 if candidate is None or type(candidate) is not cls:
                     candidate = super().__new__(cls)
@@ -413,11 +419,10 @@ class QuadraticRing:
 
                 return candidate
 
-            new_inst: QuadraticRing
-            if cls is not QuadraticRing:
-                new_inst = super().__new__(cls)
-            else:
+            inst = QuadraticRing._CACHE.get(key)  # made by another thread while this one waited
+            if inst is None and cls is QuadraticRing:
                 # choose subclass
+                new_inst: QuadraticRing
                 QuadraticRing._DECIDING[key] = None
                 try:
                     for subcls in cls._subclasses():
@@ -429,14 +434,48 @@ class QuadraticRing:
                 finally:
                     del QuadraticRing._DECIDING[key]
 
-            new_inst.DEFAULT_KLASS = QuadInt
-            QuadraticRing._CACHE[key] = new_inst
-            return new_inst
+                new_inst.DEFAULT_KLASS = QuadInt
+                QuadraticRing._CACHE[key] = new_inst
+                return new_inst
+
+            if inst is None:
+                inst = QuadraticRing(D0, den0)
+
+        if not isinstance(inst, cls):
+            raise TypeError(
+                f"QuadraticRing({D0}, {den0}) is a {type(inst).__name__}, so there is no {cls.__name__} for it",
+            )
+
+        return inst
 
     def __init__(self, D: int, den: int | None = None) -> None:
         """Initialize the ring settings"""
         self.D = int(D)
         self.den = (2 if (self.D % 4) == 1 else 1) if den is None else _check_den(den, self.D)
+
+    @classmethod
+    def _candidate(cls, D: int, den: int) -> QuadraticRing:
+        """
+        Return a ring of this class for (D, den), for a class check (like HarperRing.accept_override) to look at.
+
+        That is the ring for (D, den) when it is of this class. Otherwise it is a new candidate, which only a choice of
+            class going on now can take, when the check accepts it (see __new__). A check called directly has no choice
+            going on, so its candidate never goes into the cache.
+
+        Returns:
+            QuadraticRing: The ring for (D, den), or a candidate that is not it.
+        """
+        key = (D, den)
+        with QuadraticRing._LOCK:
+            deciding = key in QuadraticRing._DECIDING
+            if not deciding:
+                QuadraticRing._DECIDING[key] = None
+
+            try:
+                return cls(D, den)
+            finally:
+                if not deciding:
+                    del QuadraticRing._DECIDING[key]
 
     @classmethod
     def _subclasses(cls):
