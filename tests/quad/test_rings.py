@@ -842,18 +842,51 @@ class TestHarperPariHelpers:
         ids=str,
     )
     def test_principal_generators_known_cases(self, D: int, den: int):
-        """Known Harper cases should yield principal generators via PARI-backed search."""
+        """
+        Stored generators should generate an admissible pair of prime ideals over the ring's witness primes.
+
+        Not necessarily the very ideals the witness selects: D=71's generator over 5 generates the other ideal over 5,
+            as it came from a search that took conjugates too, but every pairing over 5 and 23 is admissible there.
+        """
         r = QuadraticRing(D, den)
-        out = r._principal_generators_from_witness(r._find_admissible_witness_primes())
+        p1, _, p2, _ = r._find_admissible_witness_primes()
+        stored = HarperRing._HARDCODED[D, den]
+        assert all(isinstance(v, QuadInt) for v in stored)
 
-        assert out is not None, f"expected admissible pair for D={D}, den={den}"
-        assert isinstance(out, tuple)
-        assert len(out) == 2
-        assert all(isinstance(v, QuadInt) for v in out)
-        assert HarperRing._HARDCODED[D, den] == out
+        datas = []
+        for pi in stored:
+            (data,) = [d for d in r.prime_ideals_data_over(abs(abs(pi))) if d.ideal == r.ideal(pi)]
+            datas.append(data)
 
-        p1, p2 = out
-        assert p1 != p2
+        assert {data.p for data in datas} == {p1, p2}
+        assert r._is_admissible_pair(datas[0], datas[1], r.fundamental_unit())
+
+    def test_selected_ideal_gets_the_weight(self):
+        """Each prime ideal over a split p has its own generator, so phi weights the selected one, not its conjugate."""
+        ring = QuadraticRing(38)
+        assert ring._find_admissible_witness_primes() == (11, 1, 13, 1)
+
+        left, right = ring.prime_ideals_over(13)
+        for i, ideal in enumerate((left, right), 1):
+            assert ring.ideal(ring._principal_generator_from_witness_prime(13, i)) == ideal
+
+        x = ring(5, -1)  # generates left, the selected ideal over 13
+        assert ring.ideal(x) == left
+        assert ring.phi(x) == 14
+        assert ring.phi(x.conjugate()) == 13
+
+    @pytest.mark.parametrize("D", [38, 101, 113, 137])  # 113 and 137 used to weight a pair that is not admissible
+    def test_runtime_generators_generate_the_checked_pair(self, D: int):
+        """The generators found at runtime should generate the prime ideals the admissible pair was checked with."""
+        ring = QuadraticRing(D)
+        assert isinstance(ring, HarperRing)
+        assert (ring.D, ring.den) not in HarperRing._HARDCODED
+
+        witness = ring._find_admissible_witness_primes()
+        assert witness is not None
+        p1, i1, p2, i2 = witness
+        selected = {ring.prime_ideals_data_over(p1)[i1 - 1].ideal, ring.prime_ideals_data_over(p2)[i2 - 1].ideal}
+        assert {ring.ideal(pi) for pi in ring._principal_generators_from_witness(witness)} == selected
 
     @pytest.mark.parametrize(("D", "den"), sorted(_POST_HARDCODED), ids=str)
     def test_post_hardcoded_generators_have_the_witness_norms(self, D: int, den: int):

@@ -299,8 +299,8 @@ class HarperRing(RealNormEuclidRing):
         if x is None:
             raise ArithmeticError("selected witness prime ideal is not principal")
 
-        candidates = (x, -x, x.conjugate(), (-x).conjugate())
-        return min(candidates, key=lambda z: (abs(z.a), abs(z.b), z.a, z.b))
+        # Only x or -x: a conjugate would generate the other prime ideal over p, which the pair was not checked with
+        return min((x, -x), key=lambda z: (abs(z.a), abs(z.b), z.a, z.b))
 
     # phi needs these on every call in the rings found at runtime, and always passes the ring's one witness,
     #   so this keeps a single entry per ring however many elements go through it
