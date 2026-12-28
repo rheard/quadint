@@ -6,6 +6,10 @@ import random
 
 import pytest
 
+from sympy import factorint
+
+import quadint.utils
+
 from quadint import Ideal, QuadraticRing
 from quadint.quad.ideal import ClassGroup, IdealClass, _class_form, _cycle_form, _reduce_form, _reduced_forms  # ruff: ignore[import-private-name]
 from quadint.utils import _is_squarefree  # ruff: ignore[import-private-name]
@@ -355,6 +359,21 @@ class TestGroupBehavior:
 
         assert group.generators is group.generators
         assert group.classes is group.classes
+
+    def test_cached_group_skips_the_checks(self, monkeypatch: pytest.MonkeyPatch):
+        """A cached group's ring passed the checks when the group was made, so reading it again doesn't factor D."""
+        group = ClassGroup(ZN5)
+        calls = []
+
+        def counting_factorint(n: int) -> dict[int, int]:
+            calls.append(n)
+            return factorint(n)
+
+        monkeypatch.setattr(quadint.utils, "factorint", counting_factorint)
+
+        assert ClassGroup(ZN5) is group
+        assert ZN5.class_number == 2
+        assert not calls
 
     @pytest.mark.skipif(os.getenv("CI", "").lower() not in {"1", "true", "yes"}, reason="Compiled-only test")
     def test_fields_are_read_only(self):

@@ -983,6 +983,12 @@ class ClassGroup:
 
     def __new__(cls, ring: QuadraticRing):
         """Return the cached class group for this exact kind of quadratic ring."""
+        # Only a ring that passed the checks below has a group cached, so a cached one skips them and factoring D
+        key = (type(ring), ring.D, ring.den)
+        inst = cls._CACHE.get(key)
+        if inst is not None:
+            return inst
+
         if ring.D in (0, 1) or (ring.D != -1 and not _is_squarefree(ring.D)):
             raise NotImplementedError("Class groups require a quadratic field/order")
 
@@ -993,11 +999,6 @@ class ClassGroup:
                 f"Class groups are only implemented for maximal orders, and {ring!r} is not one "
                 f"(QuadraticRing({ring.D}) is)",
             )
-
-        key = (type(ring), ring.D, ring.den)
-        inst = cls._CACHE.get(key)
-        if inst is not None:
-            return inst
 
         inst = super().__new__(cls)
         cls._CACHE[key] = inst
